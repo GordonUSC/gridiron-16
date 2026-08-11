@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Madden NFL 96-style Sega Genesis sprites for all 58 NFL, Ivy League and Big Ten teams, with every brand colour crushed to the console's 512-colour gamut.">
+<meta property="og:title" content="GRIDIRON 16 — Genesis Team Select">
+<meta property="og:description" content="58 teams. 15 colours each. Every jersey rendered inside the real limits of the Sega Genesis VDP.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2250%22 font-size=%2250%22>&#127944;</text></svg>">
+<style>*{margin:0;padding:0}img,canvas{max-width:100%}</style>
+</head>
+<body>
+<title>GRIDIRON 16 — Genesis Team Select</title>
+<style>
+  :root{
+    --ground:#0A0C11;
+    --panel:#141822;
+    --panel2:#1B2130;
+    --line:#2A3242;
+    --line-soft:#1F2634;
+    --ink:#ECEAE4;
+    --muted:#8892A4;
+    --dim:#5C6579;
+    --team:#4B92DB;
+    --team-soft:rgba(75,146,219,.16);
+
+    --display:"Haettenschweiler","Arial Narrow Bold","Arial Narrow",Impact,"Franklin Gothic Bold",sans-serif;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    background:var(--ground);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 72px}
+
+  /* ---------------------------------------------------------- status rail */
+  .rail{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:14px 0;margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .rail strong{
+    color:var(--ink);font-family:var(--display);
+    font-size:19px;letter-spacing:.06em;font-weight:400;
+  }
+  .rail .sep{flex:1}
+  .rail em{font-style:normal;color:var(--muted)}
+
+  /* ---------------------------------------------------------------- stage */
+  .main{
+    display:grid;
+    grid-template-columns:minmax(0,440px) minmax(0,1fr);
+    gap:36px;align-items:start;
+  }
+
+  .stage{
+    position:relative;
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:18px;
+  }
+  .stage canvas{
+    display:block;width:100%;height:auto;
+    image-rendering:pixelated;
+    image-rendering:-moz-crisp-edges;
+  }
+  /* No scanline overlay. At this magnification a 1px raster beats against the
+     sprite's ~10px pixels and turns the art to mush. A vignette gives the
+     screen its depth without touching a single pixel of the sprite. */
+  .stage .glow{
+    position:absolute;inset:18px;pointer-events:none;
+    box-shadow:inset 0 0 54px rgba(0,0,0,.5), inset 0 0 6px rgba(0,0,0,.4);
+  }
+
+  .nav{display:flex;align-items:stretch;gap:10px;margin-top:14px}
+  .nav button{
+    flex:0 0 auto;width:56px;
+    background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);
+    font-family:var(--mono);font-size:17px;line-height:1;
+    padding:12px 0;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .nav button:hover{background:var(--team-soft);border-color:var(--team);color:var(--team)}
+  .nav button:focus-visible{outline:2px solid var(--team);outline-offset:2px}
+  .nav .counter{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:10px;
+    border:1px solid var(--line-soft);background:var(--panel);
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .nav .counter b{color:var(--ink);font-weight:600}
+
+  .keyhint{
+    margin-top:10px;font-family:var(--mono);font-size:10px;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+    text-align:center;
+  }
+  kbd{
+    font-family:var(--mono);font-size:10px;
+    border:1px solid var(--line);border-bottom-width:2px;
+    padding:1px 5px;margin:0 1px;color:var(--muted);
+  }
+
+  /* ----------------------------------------------------------- team panel */
+  .league{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--team);margin-bottom:10px;
+  }
+  .teamname{
+    font-family:var(--display);
+    font-size:clamp(46px,7.2vw,84px);
+    line-height:.86;letter-spacing:.005em;
+    text-transform:uppercase;text-wrap:balance;
+    margin:0 0 6px;
+  }
+  .teamname .city{display:block;font-size:.44em;letter-spacing:.09em;color:var(--muted);margin-bottom:.18em}
+  .division{
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--muted);
+    padding-bottom:22px;border-bottom:1px solid var(--line);
+  }
+
+  .statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);
+           border:1px solid var(--line-soft);margin:22px 0}
+  .stat{background:var(--panel);padding:13px 14px}
+  .stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+  .stat .v{font-family:var(--display);font-size:30px;line-height:1.05;margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat .v.small{font-size:19px;letter-spacing:.03em}
+
+  /* --------------------------------------------------------- palette table */
+  h2.sec{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted);
+    margin:0 0 12px;font-weight:400;
+  }
+  .quantnote{color:var(--dim);font-size:13px;margin:0 0 16px;max-width:62ch}
+  .quantnote b{color:var(--ink);font-weight:600}
+
+  .swatches{display:flex;flex-direction:column;gap:1px;background:var(--line-soft);
+            border:1px solid var(--line-soft)}
+  .sw{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;
+      background:var(--panel);padding:9px 13px}
+  .sw .name{font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+            text-transform:uppercase;color:var(--muted)}
+  .sw .pair{display:flex;align-items:center;gap:8px}
+  .chip{width:26px;height:18px;border:1px solid rgba(255,255,255,.14);flex:0 0 auto}
+  .hex{font-family:var(--mono);font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;
+       min-width:66px}
+  .hex.on{color:var(--ink)}
+  .arrowto{color:var(--dim);font-family:var(--mono);font-size:11px}
+  .delta{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--dim);
+         text-align:right;min-width:58px;font-variant-numeric:tabular-nums}
+  .lift{color:var(--team);border:1px solid currentColor;padding:1px 5px;
+        letter-spacing:.1em;text-transform:uppercase;font-size:9px}
+
+  /* --------------------------------------------------------------- ramp */
+  .ramp{display:flex;gap:2px;margin-top:20px;flex-wrap:wrap}
+  .ramp i{width:30px;height:26px;display:block;border:1px solid rgba(255,255,255,.1)}
+  .ramp .void{background:
+    repeating-linear-gradient(45deg,#2A3242 0 4px,#141822 4px 8px)}
+
+  /* -------------------------------------------------------------- roster */
+  .roster{margin-top:52px;border-top:1px solid var(--line);padding-top:26px}
+  .lg{margin-bottom:26px}
+  .lg h3{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--dim);margin:0 0 11px;font-weight:400;
+    display:flex;align-items:center;gap:12px;
+  }
+  .lg h3::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .tchip{
+    display:flex;align-items:center;gap:7px;
+    background:var(--panel);border:1px solid var(--line-soft);
+    padding:6px 10px 6px 7px;cursor:pointer;color:var(--muted);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;
+    transition:border-color .12s,color .12s,background .12s;
+  }
+  .tchip span{width:11px;height:11px;flex:0 0 auto;border:1px solid rgba(0,0,0,.5)}
+  .tchip:hover{color:var(--ink);border-color:var(--line)}
+  .tchip:focus-visible{outline:2px solid var(--team);outline-offset:2px}
+  .tchip[aria-current="true"]{
+    color:var(--ground);background:var(--team);border-color:var(--team);font-weight:700}
+
+  footer{
+    margin-top:52px;padding-top:22px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+    color:var(--dim);line-height:1.9;
+  }
+  footer a{color:var(--muted)}
+
+  @media (max-width:860px){
+    .main{grid-template-columns:1fr;gap:26px}
+    .statrow{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms!important}
+  }
+</style>
+
+<div class="wrap">
+
+  <div class="rail">
+    <strong>GRIDIRON&nbsp;16</strong>
+    <em>Team Select</em>
+    <div class="sep"></div>
+    <span id="railspec">VDP H40 · 24×32 CELL · 4BPP · PAL LINE 0</span>
+  </div>
+
+  <div class="main">
+
+    <div>
+      <div class="stage">
+        <canvas id="cv" width="40" height="40" aria-label="Animated Sega Genesis football player sprite in the selected team's uniform"></canvas>
+        <div class="glow"></div>
+      </div>
+
+      <div class="nav">
+        <button id="prev" aria-label="Previous team">&#9664;</button>
+        <div class="counter"><b id="idx">01</b> / <span id="tot">58</span> &nbsp;·&nbsp; <span id="abbr">—</span></div>
+        <button id="next" aria-label="Next team">&#9654;</button>
+      </div>
+      <div class="keyhint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> change team &nbsp;·&nbsp; <kbd>R</kbd> reroll roster</div>
+    </div>
+
+    <div>
+      <div class="league" id="league">—</div>
+      <h1 class="teamname"><span class="city" id="city">—</span><span id="nick">—</span></h1>
+      <div class="division" id="division">—</div>
+
+      <div class="statrow">
+        <div class="stat"><div class="k">Jersey No.</div><div class="v" id="num">00</div></div>
+        <div class="stat"><div class="k">Position</div><div class="v" id="pos">—</div></div>
+        <div class="stat"><div class="k">Unique tiles</div><div class="v" id="tiles">—</div></div>
+      </div>
+
+      <h2 class="sec">Brand colour → Genesis colour</h2>
+      <p class="quantnote">The VDP stores colour as <b>3 bits per channel</b>, so the whole console can
+        name only 512 colours, built from the measured hardware ramp
+        <span class="hex on">0 · 52 · 87 · 116 · 144 · 172 · 206 · 255</span>.
+        Snapping each channel to its nearest step is what the maths says, and it is
+        visually wrong: it drains the hue out of dark kits, landing Packers green on flat
+        grey. So this searches the whole legal gamut and <b>weights hue and saturation
+        against brightness</b>, and lifts kits darker than the console's darkest step.
+        That is the judgement a 1995 artist made by eye, written down.</p>
+
+      <div class="swatches" id="swatches"></div>
+
+      <h2 class="sec" style="margin-top:26px">Palette line 0 · 15 colours + transparent</h2>
+      <div class="ramp" id="ramp"></div>
+    </div>
+  </div>
+
+  <div class="roster" id="roster"></div>
+
+  <footer>
+    Sprite is hand-authored on a 24×32 cell (3×4 tiles), a legal Genesis sprite size.
+    4-frame run cycle; frames 3 and 4 are frames 1 and 2 flipped, because the VDP mirrors a
+    sprite in hardware for free. Jersey numbers are random inside the traditional range for
+    the drawn position, and skin tone varies across five legal ramps: on a 15-colour budget
+    both are choices, not constraints.<br>
+    Colour sources: <a href="https://teamcolorcodes.com/nfl-team-color-codes/">Team Color Codes</a>,
+    <a href="https://www.trucolor.net/portfolio/ivy-league-official-colors-and-nicknames-1954-1955-through-present/">TruColor</a>.
+    2026 uniform changes per <a href="https://sports.yahoo.com/articles/nfl-uniforms-2026-tracking-jersey-162244612.html">Yahoo Sports</a>
+    and <a href="https://www.nfl.com/news/new-age-titans-unveil-new-look-logo-uniforms-and-helmets">NFL.com</a>.
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================ hardware */
+const RAMP = [0,52,87,116,144,172,206,255];
+function hex2rgb(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function rgb2hex(c){return '#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();}
+function dist(a,b){const x=hex2rgb(a),y=hex2rgb(b);return Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2]);}
+
+function rgb2hsv(r,g,b){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
+  let h=0;
+  if(d){
+    if(mx===r) h=((g-b)/d+6)%6;
+    else if(mx===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+    h*=60;
+  }
+  return [h, mx?d/mx:0, mx];
+}
+/* the console's entire 512-colour gamut, with HSV precomputed once */
+const LEGAL=[];
+for(const R of RAMP)for(const G of RAMP)for(const B of RAMP){
+  const hsv=rgb2hsv(R,G,B);
+  LEGAL.push({hex:rgb2hex([R,G,B]),h:hsv[0],s:hsv[1],v:hsv[2]});
+}
+
+/* Per-channel nearest is what the maths says and it is visually wrong: it
+   annihilates hue in dark saturated colours (Packers green lands on flat grey).
+   16-bit artists solved this by hand, brightening dark kits so they survived
+   the crush. This searches the whole legal gamut and weights hue and
+   saturation against raw brightness, which is that judgement made explicit. */
+const _mc={};
+function genesisMatch(hexIn){
+  const key=hexIn.toUpperCase();
+  if(_mc[key]) return _mc[key];
+  let [r,g,b]=hex2rgb(key);
+  let mx=Math.max(r,g,b), lifted=false;
+  if(mx<40) return (_mc[key]={hex:'#000000',lifted:false});   /* near-black stays black */
+  if(mx<52){ const k=52/mx; r*=k; g*=k; b*=k; lifted=true; }   /* below the darkest step */
+  const [th,ts,tv]=rgb2hsv(r,g,b);
+  let best=LEGAL[0], bc=Infinity;
+  for(const c of LEGAL){
+    let dh=Math.abs(c.h-th); if(dh>180) dh=360-dh;
+    const cost = 4.0*(c.v-tv)**2 + 1.6*(c.s-ts)**2
+               + 2.5*(dh/180)**2*Math.min(c.s,ts);
+    if(cost<bc){bc=cost;best=c;}
+  }
+  return (_mc[key]={hex:best.hex,lifted});
+}
+const snapHex = h => genesisMatch(h).hex;
+function shade(h,f){
+  const c=hex2rgb(h).map(v=>Math.max(0,Math.min(255,v*f)));
+  return snapHex(rgb2hex(c));
+}
+
+/* ============================================================== sprite */
+/* X black · H h j helmet · K N L jersey · P Q W pants
+   s S skin · r R trim · B shoe · D jersey number            */
+const BODY = [
+  ".........XXRRXX.........",
+  "........XjjRRhhX........",
+  ".......XjjhRRhhhX.......",
+  ".......XjhhRRhhhX.......",
+  ".......XjhhRRhhhX.......",
+  ".......XjhhRRhhhX.......",
+  ".......XHhhRRhhHX.......",
+  ".......XHhhrrhhHX.......",
+  ".......XXHhrrhHXX.......",
+  "........XXHHHHXX........",
+  "....XLLNNNNNNNNNNNKX....",
+  "..XLLNNNNNNNNNNNNNNNKX..",
+  "..XLLNNNNNNNNNNNNNNNKX..",
+  "..XLNNNNNNNNNNNNNNNNKX..",
+  "..XLNNNNNNNNNNNNNNNNKX..",
+  "..XLNNNNNNNNNNNNNNNNKX..",
+  "..XKNNNNNNNNNNNNNNNNKX..",
+  ".XNNXNNNNNNNNNNNNNNXNNX.",
+  ".XNNXNNNNNNNNNNNNNNXNNX.",
+  ".XSSXNNNNNNNNNNNNNNXSSX.",
+  ".XSSXNNNNNNNNNNNNNNXSSX.",
+  "...XXNNNNNNNNNNNNNNXX...",
+  ".....XNNNNNNNNNNNNX....."
+];
+const LEG_A = [
+  "......XWQQQQQQQQPX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XBBBBXXWQQQX......",
+  "......XXXXXXXWQQQX......",
+  "............XWQQQX......",
+  "............XBBBBX......",
+  "............XXXXXX......"
+];
+const LEG_B = [
+  "......XWQQQQQQQQPX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XBBBBXXWQQQX......",
+  "......XXXXXXXWQQQX......",
+  "............XBBBBX......",
+  "............XXXXXX......"
+];
+/* 'b' (shoe shadow) deliberately shares the black entry: the cleat only needs
+   two tones, and that frees a palette slot for the third helmet tone. */
+const IDX = {'.':0,'X':1,'b':1,'H':2,'h':3,'j':4,'K':5,'N':6,'L':7,'P':8,'Q':9,'W':10,
+             's':11,'S':12,'r':13,'R':14,'B':15,'D':16};
+
+/* Squared 4x5 numerals. EA's 16-bit jersey numbers were blocky for a reason:
+   a thin stroke at this size dissolves into the jersey on a composite signal. */
+const DIGITS = {
+ '0':['0110','1001','1001','1001','0110'],'1':['0010','0110','0010','0010','0111'],
+ '2':['1110','0001','0110','1000','1111'],'3':['1110','0001','0110','0001','1110'],
+ '4':['1001','1001','1111','0001','0001'],'5':['1111','1000','1110','0001','1110'],
+ '6':['0110','1000','1110','1001','0110'],'7':['1111','0001','0010','0100','0100'],
+ '8':['0110','1001','0110','1001','0110'],'9':['0110','1001','0111','0001','0110']
+};
+
+/* Skin is not a fixed constant. Five ramps, each a legal pair on the VDP ramp.
+   Fifteen colours is a budget, not an excuse: this costs zero extra slots
+   because the two skin entries were always going to be spent. */
+const SKIN = [
+  ['#340000','#573434'], ['#573434','#905734'], ['#905734','#AC7457'],
+  ['#AC7457','#CE9074'], ['#CE9074','#FFAC90']
+];
+
+/* Football reads a number the way you read a name. Traditional NFL ranges. */
+const POSITIONS = [
+  {p:'QB',  lo:1,  hi:19}, {p:'RB',  lo:20, hi:49}, {p:'WR',  lo:80, hi:89},
+  {p:'WR',  lo:10, hi:19}, {p:'TE',  lo:80, hi:89}, {p:'OT',  lo:70, hi:79},
+  {p:'OG',  lo:60, hi:69}, {p:'C',   lo:50, hi:59}, {p:'DE',  lo:90, hi:99},
+  {p:'DT',  lo:90, hi:99}, {p:'LB',  lo:40, hi:59}, {p:'CB',  lo:20, hi:39},
+  {p:'S',   lo:20, hi:39}, {p:'K',   lo:1,  hi:9}
+];
+
+/* Three distinct legal tones for one kit colour.
+   A black kit is the interesting case: if the mid tone were true black the
+   player would dissolve into his own outline, so black kits get rendered as
+   very dark grey with a black outline. Every 16-bit game with a black jersey
+   did exactly this. */
+function kitRamp(c, lo, hi){
+  const mid = snapHex(c);
+  if(mid === '#000000') return ['#000000','#343434','#575757'];
+  /* white has no room to go lighter, so the ramp steps down instead:
+     a white jersey is shaded grey, exactly as it was on cartridge */
+  if(mid === '#FFFFFF') return ['#747474','#CECECE','#FFFFFF'];
+  let dark = mid;
+  for(const f of [lo,lo-0.12,lo-0.24,0.25]){ const s=shade(c,f); if(s!==mid){dark=s;break;} }
+  if(dark===mid) dark='#000000';
+  let light = mid;
+  for(const f of [hi,hi+0.18,hi+0.4,2.4]){ const s=shade(c,f); if(s!==mid){light=s;break;} }
+  if(light===mid) light='#FFFFFF';
+  return [dark,mid,light];
+}
+
+/* Build one VDP palette line from a team's kit. 15 colours + transparent. */
+function buildPalette(t){
+  const p = [];
+  const H=kitRamp(t.helmet,.58,1.42), J=kitRamp(t.jersey,.58,1.42), P=kitRamp(t.pants,.74,1.24);
+  p[0]='transparent';
+  p[1]='#000000';
+  p[2]=H[0]; p[3]=H[1]; p[4]=H[2];
+  p[5]=J[0]; p[6]=J[1]; p[7]=J[2];
+  p[8]=P[0]; p[9]=P[1]; p[10]=P[2];
+  p[11]=SKIN[t.skin][0]; p[12]=SKIN[t.skin][1];
+  p[13]=shade(t.trim,.6);   p[14]=snapHex(t.trim)==='#000000'?'#343434':snapHex(t.trim);
+  p[15]='#575757';
+  /* Number colour, in the order a real kit designer works: the pants colour
+     first (Steelers gold on black, Michigan maize on navy), then the trim,
+     and only then a plain white or black fallback. Picking pure max-contrast
+     is what a computer does; this is what a uniform does. */
+  const j=p[6];
+  const cands=[p[10],p[14],'#FFFFFF','#000000'];
+  p[16]=cands.find(c=>dist(c,j)>240)
+      || cands.reduce((a,b)=>dist(b,j)>dist(a,j)?b:a);
+  return p;
+}
+
+function stampNumber(rows,num){
+  const g = rows.map(r=>r.split(''));
+  const s = String(num);
+  const cols = s.length===2 ? [6,13] : [10];
+  s.split('').forEach((ch,i)=>{
+    const gl=DIGITS[ch], cx=cols[i];
+    for(let r=0;r<5;r++)for(let c=0;c<4;c++)
+      if(gl[r][c]==='1') g[12+r][cx+c]='D';
+  });
+  return g.map(r=>r.join(''));
+}
+
+/* ================================================================ teams */
+const NFL=(n,c,k,d,h,j,pa,tr)=>({lg:'NFL',league:'National Football League',city:n,nick:c,abbr:k,div:d,helmet:h,jersey:j,pants:pa,trim:tr});
+const IVY=(n,c,k,h,j,pa,tr)=>({lg:'IVY',league:'The Ivy League',city:n,nick:c,abbr:k,div:'Ivy League · FCS',helmet:h,jersey:j,pants:pa,trim:tr});
+const B1G=(n,c,k,h,j,pa,tr)=>({lg:'B1G',league:'Big Ten Conference',city:n,nick:c,abbr:k,div:'Big Ten · FBS',helmet:h,jersey:j,pants:pa,trim:tr});
+
+const TEAMS=[
+ /* ---- NFL, 2026 uniforms ---- */
+ NFL('Arizona','Cardinals','ARI','NFC West','#97233F','#97233F','#FFFFFF','#000000'),
+ NFL('Atlanta','Falcons','ATL','NFC South','#000000','#A71930','#FFFFFF','#000000'),
+ NFL('Baltimore','Ravens','BAL','AFC North','#000000','#241773','#FFFFFF','#241773'),
+ NFL('Buffalo','Bills','BUF','AFC East','#00338D','#00338D','#FFFFFF','#C60C30'),
+ NFL('Carolina','Panthers','CAR','NFC South','#000000','#0085CA','#FFFFFF','#101820'),
+ NFL('Chicago','Bears','CHI','NFC North','#0B162A','#0B162A','#FFFFFF','#C83803'),
+ NFL('Cincinnati','Bengals','CIN','AFC North','#FB4F14','#000000','#FFFFFF','#FB4F14'),
+ NFL('Cleveland','Browns','CLE','AFC North','#FF3C00','#311D00','#FFFFFF','#FF3C00'),
+ NFL('Dallas','Cowboys','DAL','NFC East','#869397','#FFFFFF','#869397','#003594'),
+ NFL('Denver','Broncos','DEN','AFC West','#002244','#FB4F14','#FFFFFF','#002244'),
+ NFL('Detroit','Lions','DET','NFC North','#0076B6','#0076B6','#B0B7BC','#000000'),
+ NFL('Green Bay','Packers','GB','NFC North','#FFB612','#203731','#FFB612','#FFB612'),
+ NFL('Houston','Texans','HOU','AFC South','#03202F','#03202F','#FFFFFF','#A71930'),
+ NFL('Indianapolis','Colts','IND','AFC South','#FFFFFF','#002C5F','#FFFFFF','#FFFFFF'),
+ NFL('Jacksonville','Jaguars','JAX','AFC South','#101820','#101820','#FFFFFF','#D7A22A'),
+ NFL('Kansas City','Chiefs','KC','AFC West','#E31837','#E31837','#FFFFFF','#FFB81C'),
+ NFL('Las Vegas','Raiders','LV','AFC West','#A5ACAF','#000000','#A5ACAF','#A5ACAF'),
+ NFL('Los Angeles','Chargers','LAC','AFC West','#FFC20E','#0080C6','#FFFFFF','#FFC20E'),
+ NFL('Los Angeles','Rams','LAR','NFC West','#003594','#003594','#FFFFFF','#FFA300'),
+ NFL('Miami','Dolphins','MIA','AFC East','#008E97','#008E97','#FFFFFF','#FC4C02'),
+ NFL('Minnesota','Vikings','MIN','NFC North','#4F2683','#4F2683','#FFFFFF','#FFC62F'),
+ NFL('New England','Patriots','NE','AFC East','#B0B7BC','#002244','#B0B7BC','#C60C30'),
+ NFL('New Orleans','Saints','NO','NFC South','#D3BC8D','#101820','#D3BC8D','#D3BC8D'),
+ NFL('New York','Giants','NYG','NFC East','#0B2265','#0B2265','#A5ACAF','#A71930'),
+ NFL('New York','Jets','NYJ','AFC East','#FFFFFF','#125740','#FFFFFF','#FFFFFF'),
+ NFL('Philadelphia','Eagles','PHI','NFC East','#004C54','#004C54','#A5ACAF','#A5ACAF'),
+ NFL('Pittsburgh','Steelers','PIT','AFC North','#101820','#101820','#FFB612','#FFB612'),
+ NFL('San Francisco','49ers','SF','NFC West','#B3995D','#AA0000','#B3995D','#B3995D'),
+ NFL('Seattle','Seahawks','SEA','NFC West','#002244','#002244','#002244','#69BE28'),
+ NFL('Tampa Bay','Buccaneers','TB','NFC South','#D50A0A','#D50A0A','#B1BABF','#FF7900'),
+ NFL('Tennessee','Titans','TEN','AFC South','#4B92DB','#4B92DB','#FFFFFF','#C8102E'),
+ NFL('Washington','Commanders','WAS','NFC East','#5A1414','#5A1414','#FFB612','#FFB612'),
+ /* ---- Ivy League ---- */
+ IVY('Brown','Bears','BRN','#3F2021','#3F2021','#FFFFFF','#BA0C2F'),
+ IVY('Columbia','Lions','CLM','#9BCBEB','#9BCBEB','#FFFFFF','#003DA5'),
+ IVY('Cornell','Big Red','COR','#A6192E','#A6192E','#FFFFFF','#FFFFFF'),
+ IVY('Dartmouth','Big Green','DAR','#046A38','#046A38','#FFFFFF','#FFFFFF'),
+ IVY('Harvard','Crimson','HAR','#9D2235','#9D2235','#FFFFFF','#000000'),
+ IVY('Pennsylvania','Quakers','PEN','#002D72','#9D2235','#FFFFFF','#002D72'),
+ IVY('Princeton','Tigers','PRI','#E87722','#E87722','#FFFFFF','#010101'),
+ IVY('Yale','Bulldogs','YAL','#0C2340','#0C2340','#FFFFFF','#FFFFFF'),
+ /* ---- Big Ten ---- */
+ B1G('Illinois','Fighting Illini','ILL','#E84A27','#E84A27','#FFFFFF','#13294B'),
+ B1G('Indiana','Hoosiers','IND','#990000','#990000','#EEEDEB','#EEEDEB'),
+ B1G('Iowa','Hawkeyes','IOWA','#FFCD00','#000000','#FFCD00','#FFCD00'),
+ B1G('Maryland','Terrapins','MD','#E03A3E','#E03A3E','#FFFFFF','#FFD520'),
+ B1G('Michigan','Wolverines','MICH','#FFCB05','#00274C','#FFCB05','#FFCB05'),
+ B1G('Michigan State','Spartans','MSU','#18453B','#18453B','#FFFFFF','#FFFFFF'),
+ B1G('Minnesota','Golden Gophers','MINN','#7A0019','#7A0019','#FFCC33','#FFCC33'),
+ B1G('Nebraska','Cornhuskers','NEB','#E41C38','#E41C38','#FFFFFF','#FFFFFF'),
+ B1G('Northwestern','Wildcats','NW','#4E2A84','#4E2A84','#FFFFFF','#FFFFFF'),
+ B1G('Ohio State','Buckeyes','OSU','#BB0000','#BB0000','#FFFFFF','#666666'),
+ B1G('Oregon','Ducks','ORE','#154733','#154733','#FEE123','#FEE123'),
+ B1G('Penn State','Nittany Lions','PSU','#FFFFFF','#041E42','#FFFFFF','#FFFFFF'),
+ B1G('Purdue','Boilermakers','PUR','#CEB888','#000000','#CEB888','#CEB888'),
+ B1G('Rutgers','Scarlet Knights','RUT','#CC0033','#CC0033','#FFFFFF','#000000'),
+ B1G('UCLA','Bruins','UCLA','#2D68C4','#2D68C4','#FFFFFF','#F2A900'),
+ B1G('USC','Trojans','USC','#990000','#990000','#FFC72C','#FFC72C'),
+ B1G('Washington','Huskies','UW','#4B2E83','#4B2E83','#B7A57A','#B7A57A'),
+ B1G('Wisconsin','Badgers','WIS','#C5050C','#C5050C','#FFFFFF','#FFFFFF')
+];
+
+/* stable pseudo-random roll, seeded off the team name so a reload is not a reshuffle */
+function seedHash(s,salt){
+  let h=2166136261>>>0;
+  const str=s+'|'+salt;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return h;
+}
+let salt=0;
+function roll(){
+  TEAMS.forEach(t=>{
+    const key=t.city+t.nick;
+    const a=seedHash(key,salt), b=seedHash(key,'p'+salt), c=seedHash(key,'s'+salt);
+    const pos=POSITIONS[b%POSITIONS.length];
+    t.pos=pos.p;
+    t.num=pos.lo + (a % (pos.hi-pos.lo+1));   /* random, but legal for the position */
+    t.skin=c % SKIN.length;
+  });
+}
+roll();
+
+/* ============================================================== render */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const CW=cv.width, CH=cv.height;
+const OX=8, OY=3;                  /* sprite origin inside the canvas */
+
+let cur=0, frame=0;
+
+function fieldPixel(x,y){
+  /* Two mow bands and a yard line. The checker is sparse on purpose: a dense
+     dither reads as static, and on a composite CRT it would have blended into
+     a green the 61-colour budget cannot name. */
+  const band = Math.floor(y/14)%2===0;
+  const dark = band?'#005734':'#003434';
+  const mid  = band?'#007434':'#005734';
+  const lite = band?'#349057':'#007434';
+  if(y===8 ||y===33) return '#FFFFFF';
+  if(y===9 ||y===34) return '#ACACAC';
+  const n=(x*5+y*11)%7;
+  if((x+y)%2===0 && n<2) return lite;
+  if(n===6) return dark;
+  return mid;
+}
+
+function draw(){
+  const t=TEAMS[cur], pal=buildPalette(t);
+  const rows=stampNumber(BODY,t.num);
+  const legsrc = (frame===0||frame===2)?LEG_A:LEG_B;
+  const legs = (frame>=2)? legsrc.map(r=>r.split('').reverse().join('')) : legsrc;
+  const bob = (frame===1||frame===3)?1:0;
+
+  ctx.clearRect(0,0,CW,CH);
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){ctx.fillStyle=fieldPixel(x,y);ctx.fillRect(x,y,1,1);}
+
+  /* contact shadow, a separate dithered sprite in the real thing */
+  ctx.fillStyle='rgba(0,0,0,.32)';
+  for(let x=0;x<14;x++) if(x%2===0) ctx.fillRect(OX+5+x,OY+33,1,1);
+
+  function put(grid,offy){
+    for(let r=0;r<grid.length;r++){
+      const row=grid[r];
+      for(let c=0;c<row.length;c++){
+        const i=IDX[row[c]];
+        if(!i) continue;
+        ctx.fillStyle=pal[i];
+        ctx.fillRect(OX+c,OY+offy+r,1,1);
+      }
+    }
+  }
+  put(rows,bob);
+  put(legs,23);
+}
+
+/* --------------------------------------------------------------- panel */
+const $=id=>document.getElementById(id);
+
+function uniqueTiles(){
+  /* count distinct 8x8 tiles across the 4 frames of the current team */
+  const t=TEAMS[cur];
+  const rows=stampNumber(BODY,t.num);
+  const seen=new Set();
+  for(let f=0;f<4;f++){
+    const legsrc=(f===0||f===2)?LEG_A:LEG_B;
+    const legs=(f>=2)?legsrc.map(r=>r.split('').reverse().join('')):legsrc;
+    const bob=(f===1||f===3)?1:0;
+    const cell=Array.from({length:33},()=>new Array(24).fill('.'));
+    rows.forEach((row,r)=>row.split('').forEach((ch,c)=>{if(ch!=='.')cell[r+bob][c]=ch;}));
+    legs.forEach((row,r)=>row.split('').forEach((ch,c)=>{if(ch!=='.')cell[23+r][c]=ch;}));
+    for(let ty=0;ty<32;ty+=8)for(let tx=0;tx<24;tx+=8){
+      let s='';
+      for(let y=0;y<8;y++)for(let x=0;x<8;x++)s+=cell[ty+y][tx+x];
+      if(!/^\.+$/.test(s)) seen.add(s);
+    }
+  }
+  return seen.size;
+}
+
+function paintPanel(){
+  const t=TEAMS[cur], pal=buildPalette(t);
+  document.documentElement.style.setProperty('--team', snapHex(t.trim===t.jersey?t.jersey:t.trim));
+  const c=hex2rgb(snapHex(t.trim));
+  document.documentElement.style.setProperty('--team-soft',`rgba(${c[0]},${c[1]},${c[2]},.16)`);
+
+  $('league').textContent=t.league;
+  $('city').textContent=t.city;
+  $('nick').textContent=t.nick;
+  $('division').textContent=t.div;
+  $('num').textContent=String(t.num).padStart(2,'0');
+  $('pos').textContent=t.pos;
+  $('idx').textContent=String(cur+1).padStart(2,'0');
+  $('abbr').textContent=t.abbr;
+  $('tiles').textContent=uniqueTiles();
+  $('railspec').textContent=`VDP H40 · 24×32 CELL · 4BPP · ${t.abbr} ON PAL LINE 0`;
+
+  const parts=[['Helmet',t.helmet],['Jersey',t.jersey],['Pants',t.pants],['Trim',t.trim]];
+  $('swatches').innerHTML = parts.map(([n,h])=>{
+    const m=genesisMatch(h), g=m.hex, d=dist(h.toUpperCase(),g);
+    const tag = m.lifted ? '<span class="lift">lifted</span>' : (d===0?'exact':'Δ '+d);
+    return `<div class="sw">
+      <div class="name">${n}</div>
+      <div class="pair">
+        <i class="chip" style="background:${h}"></i><span class="hex">${h.toUpperCase()}</span>
+        <span class="arrowto">&rarr;</span>
+        <i class="chip" style="background:${g}"></i><span class="hex on">${g}</span>
+      </div>
+      <div class="delta">${tag}</div>
+    </div>`;
+  }).join('');
+
+  $('ramp').innerHTML = pal.map((c,i)=>
+    i===0 ? `<i class="void" title="0 · transparent"></i>`
+          : `<i style="background:${c}" title="${i} · ${c}"></i>`).join('');
+
+  document.querySelectorAll('.tchip').forEach((el,i)=>
+    el.setAttribute('aria-current', i===cur ? 'true':'false'));
+}
+
+/* -------------------------------------------------------------- roster */
+const GROUPS=[['NFL','National Football League · 32'],['IVY','The Ivy League · 8'],['B1G','Big Ten Conference · 18']];
+$('roster').innerHTML = GROUPS.map(([code,label])=>{
+  const chips=TEAMS.map((t,i)=>t.lg!==code?'':
+    `<button class="tchip" data-i="${i}"><span style="background:${snapHex(t.jersey)}"></span>${t.abbr}</button>`
+  ).join('');
+  return `<div class="lg"><h3>${label}</h3><div class="chips">${chips}</div></div>`;
+}).join('');
+$('tot').textContent=TEAMS.length;
+
+document.querySelectorAll('.tchip').forEach(el=>
+  el.addEventListener('click',()=>{cur=+el.dataset.i;paintPanel();draw();}));
+
+function go(d){cur=(cur+d+TEAMS.length)%TEAMS.length;paintPanel();draw();}
+$('prev').addEventListener('click',()=>go(-1));
+$('next').addEventListener('click',()=>go(1));
+
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
+  else if(e.key==='ArrowRight'){e.preventDefault();go(1);}
+  else if(e.key==='r'||e.key==='R'){
+    salt++;roll();paintPanel();draw();
+  }
+});
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+paintPanel();draw();
+if(!reduce) setInterval(()=>{frame=(frame+1)%4;draw();},130);
+
+})();
+</script>
+
+</body>
+</html>

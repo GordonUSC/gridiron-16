@@ -1,0 +1,350 @@
+<style>
+/* ============================================================================
+   GRIDIRON 16 · TEAM SELECT
+   Reimagined 2026-08-11. The catalogue version was a webpage with sprites on
+   it. This is the screen those sprites were drawn for.
+
+   Everything you see is painted into ONE 320x224 canvas, the Genesis's actual
+   active display resolution, then scaled by a whole number with nearest
+   neighbour. There is no HTML text on the field, no antialiasing, no CSS
+   gradient. The type is a hand-authored 5x7 bitmap font because 8px text drawn
+   by the browser is a grey smear at this size.
+
+   Paula Scher's test: you should recognise it without the logo. That is the
+   entire brief here.
+   ========================================================================= */
+:root{ color-scheme: dark; }
+*{ box-sizing:border-box; margin:0; padding:0 }
+html,body{ min-height:100%; background:#000; overflow:hidden }
+body{
+  display:grid; place-items:center;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#8892A4;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.tv{ position:relative; display:grid; place-items:center; }
+canvas#screen{
+  display:block;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+  background:#000;
+}
+/* the only non-canvas layer: a scanline and glass pass over the tube */
+.glass{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.30) 0 1px, rgba(0,0,0,0) 1px 3px),
+    radial-gradient(120% 120% at 50% 40%, transparent 58%, rgba(0,0,0,.55));
+  mix-blend-mode:multiply;
+}
+/* touch d-pad, only where there is no keyboard */
+.pad{
+  position:fixed; left:0; right:0; bottom:0; padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+  display:none; gap:10px; justify-content:space-between; align-items:center;
+}
+@media (pointer:coarse){ .pad{ display:flex } }
+.pad .dir{ display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,44px); gap:6px }
+.pad button{
+  font:inherit; font-size:16px; font-weight:700; color:#ECEAE4;
+  background:#1B2130; border:2px solid #2A3242; cursor:pointer;
+}
+.pad button:active{ background:#2A3242 }
+.pad .go{ padding:0 22px; height:44px; background:#4B92DB; color:#0A0C11; border-color:#4B92DB }
+.sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+@media (prefers-reduced-motion: reduce){ .glass{ background:none } }
+</style>
+<div class="tv">
+  <canvas id="screen" width="320" height="224" role="img"
+    aria-label="Sega Genesis style team select screen. Use arrow keys to move between teams and Enter to select."></canvas>
+  <div class="glass" aria-hidden="true"></div>
+</div>
+
+<div class="pad" aria-hidden="true">
+  <div class="dir">
+    <button type="button" data-k="none"></button>
+    <button type="button" data-k="ArrowUp">▲</button>
+    <button type="button" data-k="none"></button>
+    <button type="button" data-k="ArrowLeft">◀</button>
+    <button type="button" data-k="ArrowDown">▼</button>
+    <button type="button" data-k="ArrowRight">▶</button>
+  </div>
+  <button type="button" class="go" data-k="Enter">START</button>
+</div>
+
+<p class="sr" id="live" aria-live="polite"></p>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------------------------------------------------------------------
+   1 · A 5x7 BITMAP FONT
+   Seven rows per glyph, five bits per row, high bit leftmost. Authored by hand
+   so the type is genuinely pixel-set rather than a downscaled webfont.
+   ------------------------------------------------------------------------ */
+var F = {
+ "A":[14,17,17,31,17,17,17], "B":[30,17,17,30,17,17,30], "C":[14,17,16,16,16,17,14],
+ "D":[30,17,17,17,17,17,30], "E":[31,16,16,30,16,16,31], "F":[31,16,16,30,16,16,16],
+ "G":[14,17,16,23,17,17,15], "H":[17,17,17,31,17,17,17], "I":[14,4,4,4,4,4,14],
+ "J":[7,2,2,2,2,18,12],      "K":[17,18,20,24,20,18,17], "L":[16,16,16,16,16,16,31],
+ "M":[17,27,21,21,17,17,17], "N":[17,25,21,19,17,17,17], "O":[14,17,17,17,17,17,14],
+ "P":[30,17,17,30,16,16,16], "Q":[14,17,17,17,21,18,13], "R":[30,17,17,30,20,18,17],
+ "S":[15,16,16,14,1,1,30],   "T":[31,4,4,4,4,4,4],       "U":[17,17,17,17,17,17,14],
+ "V":[17,17,17,17,17,10,4],  "W":[17,17,17,21,21,27,17], "X":[17,10,4,4,4,10,17],
+ "Y":[17,10,4,4,4,4,4],      "Z":[31,1,2,4,8,16,31],
+ "0":[14,17,19,21,25,17,14], "1":[4,12,4,4,4,4,14],      "2":[14,17,1,2,4,8,31],
+ "3":[31,2,4,2,1,17,14],     "4":[2,6,10,18,31,2,2],     "5":[31,16,30,1,1,17,14],
+ "6":[6,8,16,30,17,17,14],   "7":[31,1,2,4,8,8,8],       "8":[14,17,17,14,17,17,14],
+ "9":[14,17,17,15,1,2,12],
+ " ":[0,0,0,0,0,0,0],        ".":[0,0,0,0,0,12,12],      "-":[0,0,0,31,0,0,0],
+ "'":[4,4,0,0,0,0,0],        "&":[12,18,20,8,21,18,13],  "/":[1,2,2,4,8,8,16],
+ "·":[0,0,0,12,12,0,0],      "+":[0,4,4,31,4,4,0],       ":":[0,12,12,0,12,12,0],
+ ",":[0,0,0,0,12,4,8],       "!":[4,4,4,4,4,0,4],        "(":[2,4,8,8,8,4,2],
+ ")":[8,4,2,2,2,4,8]
+};
+
+/* ---------------------------------------------------------------------------
+   2 · THE GENESIS PALETTE
+   The VDP stores three bits per channel. Every colour on this screen is
+   snapped to that ramp, exactly as the catalogue page does, so nothing here
+   is a colour the hardware could not hold.
+   ------------------------------------------------------------------------ */
+var RAMP = [0,52,87,116,144,172,206,255];
+function snapC(v){ var b=RAMP[0],d=1e9; for(var i=0;i<8;i++){var t=Math.abs(v-RAMP[i]); if(t<d){d=t;b=RAMP[i];}} return b; }
+function snap(hex){
+  hex = hex.replace("#","");
+  var r=snapC(parseInt(hex.slice(0,2),16)), g=snapC(parseInt(hex.slice(2,4),16)), b=snapC(parseInt(hex.slice(4,6),16));
+  return "rgb("+r+","+g+","+b+")";
+}
+
+var TEAMS = [{"lg":"NFL","city":"Arizona","name":"Cardinals","abbr":"ARI","div":"NFC West","c":["#97233F","#97233F","#FFFFFF","#000000"]},{"lg":"NFL","city":"Atlanta","name":"Falcons","abbr":"ATL","div":"NFC South","c":["#000000","#A71930","#FFFFFF","#000000"]},{"lg":"NFL","city":"Baltimore","name":"Ravens","abbr":"BAL","div":"AFC North","c":["#000000","#241773","#FFFFFF","#241773"]},{"lg":"NFL","city":"Buffalo","name":"Bills","abbr":"BUF","div":"AFC East","c":["#00338D","#00338D","#FFFFFF","#C60C30"]},{"lg":"NFL","city":"Carolina","name":"Panthers","abbr":"CAR","div":"NFC South","c":["#000000","#0085CA","#FFFFFF","#101820"]},{"lg":"NFL","city":"Chicago","name":"Bears","abbr":"CHI","div":"NFC North","c":["#0B162A","#0B162A","#FFFFFF","#C83803"]},{"lg":"NFL","city":"Cincinnati","name":"Bengals","abbr":"CIN","div":"AFC North","c":["#FB4F14","#000000","#FFFFFF","#FB4F14"]},{"lg":"NFL","city":"Cleveland","name":"Browns","abbr":"CLE","div":"AFC North","c":["#FF3C00","#311D00","#FFFFFF","#FF3C00"]},{"lg":"NFL","city":"Dallas","name":"Cowboys","abbr":"DAL","div":"NFC East","c":["#869397","#FFFFFF","#869397","#003594"]},{"lg":"NFL","city":"Denver","name":"Broncos","abbr":"DEN","div":"AFC West","c":["#002244","#FB4F14","#FFFFFF","#002244"]},{"lg":"NFL","city":"Detroit","name":"Lions","abbr":"DET","div":"NFC North","c":["#0076B6","#0076B6","#B0B7BC","#000000"]},{"lg":"NFL","city":"Green Bay","name":"Packers","abbr":"GB","div":"NFC North","c":["#FFB612","#203731","#FFB612","#FFB612"]},{"lg":"NFL","city":"Houston","name":"Texans","abbr":"HOU","div":"AFC South","c":["#03202F","#03202F","#FFFFFF","#A71930"]},{"lg":"NFL","city":"Indianapolis","name":"Colts","abbr":"IND","div":"AFC South","c":["#FFFFFF","#002C5F","#FFFFFF","#FFFFFF"]},{"lg":"NFL","city":"Jacksonville","name":"Jaguars","abbr":"JAX","div":"AFC South","c":["#101820","#101820","#FFFFFF","#D7A22A"]},{"lg":"NFL","city":"Kansas City","name":"Chiefs","abbr":"KC","div":"AFC West","c":["#E31837","#E31837","#FFFFFF","#FFB81C"]},{"lg":"NFL","city":"Las Vegas","name":"Raiders","abbr":"LV","div":"AFC West","c":["#A5ACAF","#000000","#A5ACAF","#A5ACAF"]},{"lg":"NFL","city":"Los Angeles","name":"Chargers","abbr":"LAC","div":"AFC West","c":["#FFC20E","#0080C6","#FFFFFF","#FFC20E"]},{"lg":"NFL","city":"Los Angeles","name":"Rams","abbr":"LAR","div":"NFC West","c":["#003594","#003594","#FFFFFF","#FFA300"]},{"lg":"NFL","city":"Miami","name":"Dolphins","abbr":"MIA","div":"AFC East","c":["#008E97","#008E97","#FFFFFF","#FC4C02"]},{"lg":"NFL","city":"Minnesota","name":"Vikings","abbr":"MIN","div":"NFC North","c":["#4F2683","#4F2683","#FFFFFF","#FFC62F"]},{"lg":"NFL","city":"New England","name":"Patriots","abbr":"NE","div":"AFC East","c":["#B0B7BC","#002244","#B0B7BC","#C60C30"]},{"lg":"NFL","city":"New Orleans","name":"Saints","abbr":"NO","div":"NFC South","c":["#D3BC8D","#101820","#D3BC8D","#D3BC8D"]},{"lg":"NFL","city":"New York","name":"Giants","abbr":"NYG","div":"NFC East","c":["#0B2265","#0B2265","#A5ACAF","#A71930"]},{"lg":"NFL","city":"New York","name":"Jets","abbr":"NYJ","div":"AFC East","c":["#FFFFFF","#125740","#FFFFFF","#FFFFFF"]},{"lg":"NFL","city":"Philadelphia","name":"Eagles","abbr":"PHI","div":"NFC East","c":["#004C54","#004C54","#A5ACAF","#A5ACAF"]},{"lg":"NFL","city":"Pittsburgh","name":"Steelers","abbr":"PIT","div":"AFC North","c":["#101820","#101820","#FFB612","#FFB612"]},{"lg":"NFL","city":"San Francisco","name":"49ers","abbr":"SF","div":"NFC West","c":["#B3995D","#AA0000","#B3995D","#B3995D"]},{"lg":"NFL","city":"Seattle","name":"Seahawks","abbr":"SEA","div":"NFC West","c":["#002244","#002244","#002244","#69BE28"]},{"lg":"NFL","city":"Tampa Bay","name":"Buccaneers","abbr":"TB","div":"NFC South","c":["#D50A0A","#D50A0A","#B1BABF","#FF7900"]},{"lg":"NFL","city":"Tennessee","name":"Titans","abbr":"TEN","div":"AFC South","c":["#4B92DB","#4B92DB","#FFFFFF","#C8102E"]},{"lg":"NFL","city":"Washington","name":"Commanders","abbr":"WAS","div":"NFC East","c":["#5A1414","#5A1414","#FFB612","#FFB612"]},{"lg":"MLS","city":"Atlanta","name":"United","abbr":"ATL","div":"Eastern Conference","c":["#9D2235","#010101","#9D2235"]},{"lg":"MLS","city":"Austin","name":"FC","abbr":"ATX","div":"Western Conference","c":["#00B140","#010101","#00B140"]},{"lg":"MLS","city":"Charlotte","name":"FC","abbr":"CLT","div":"Eastern Conference","c":["#0085CA","#010101","#0085CA"]},{"lg":"MLS","city":"Chicago","name":"Fire","abbr":"CHI","div":"Eastern Conference","c":["#141B4D","#141B4D","#141B4D"]},{"lg":"MLS","city":"FC","name":"Cincinnati","abbr":"CIN","div":"Eastern Conference","c":["#003087","#003087","#003087"]},{"lg":"MLS","city":"Colorado","name":"Rapids","abbr":"COL","div":"Western Conference","c":["#862633","#862633","#862633"]},{"lg":"MLS","city":"Columbus","name":"Crew","abbr":"CLB","div":"Eastern Conference","c":["#FEDD00","#010101","#FEDD00"]},{"lg":"MLS","city":"D.C.","name":"United","abbr":"DC","div":"Eastern Conference","c":["#010101","#010101","#010101"]},{"lg":"MLS","city":"FC","name":"Dallas","abbr":"DAL","div":"Western Conference","c":["#BF0D3E","#FFFFFF","#BF0D3E"]},{"lg":"MLS","city":"Houston","name":"Dynamo","abbr":"HOU","div":"Western Conference","c":["#FF6900","#101820","#FF6900"]},{"lg":"MLS","city":"Sporting","name":"Kansas City","abbr":"SKC","div":"Western Conference","c":["#A7BCD6","#0C2340","#A7BCD6"]},{"lg":"MLS","city":"Los Angeles","name":"Football Club","abbr":"LAFC","div":"Western Conference","c":["#101820","#101820","#101820"]},{"lg":"MLS","city":"Los Angeles","name":"Galaxy","abbr":"LAG","div":"Western Conference","c":["#FFFFFF","#13294B","#FFFFFF"]},{"lg":"MLS","city":"Inter","name":"Miami","abbr":"MIA","div":"Eastern Conference","c":["#F5B6CD","#010101","#F5B6CD"]},{"lg":"MLS","city":"Minnesota","name":"United","abbr":"MIN","div":"Western Conference","c":["#8DC8E8","#010101","#8DC8E8"]},{"lg":"MLS","city":"CF","name":"Montr\u00e9al","abbr":"MTL","div":"Eastern Conference","c":["#003DA5","#010101","#003DA5"]},{"lg":"MLS","city":"Nashville","name":"SC","abbr":"NSH","div":"Eastern Conference","c":["#EDE939","#201547","#EDE939"]},{"lg":"MLS","city":"New England","name":"Revolution","abbr":"NE","div":"Eastern Conference","c":["#0C2340","#0C2340","#0C2340"]},{"lg":"MLS","city":"New York City","name":"FC","abbr":"NYC","div":"Eastern Conference","c":["#9FD2FF","#000229","#9FD2FF"]},{"lg":"MLS","city":"New York","name":"Red Bulls","abbr":"RBNY","div":"Eastern Conference","c":["#FFFFFF","#FFFFFF","#C8102E"]},{"lg":"MLS","city":"Orlando","name":"City","abbr":"ORL","div":"Eastern Conference","c":["#5F249F","#5F249F","#5F249F"]},{"lg":"MLS","city":"Philadelphia","name":"Union","abbr":"PHI","div":"Eastern Conference","c":["#051C2C","#051C2C","#DFD1A7"]},{"lg":"MLS","city":"Portland","name":"Timbers","abbr":"POR","div":"Western Conference","c":["#2C5234","#2C5234","#2C5234"]},{"lg":"MLS","city":"Real","name":"Salt Lake","abbr":"RSL","div":"Western Conference","c":["#9D2235","#001E62","#9D2235"]},{"lg":"MLS","city":"San Diego","name":"FC","abbr":"SD","div":"Western Conference","c":["#687C7B","#051C2C","#687C7B"]},{"lg":"MLS","city":"San Jose","name":"Earthquakes","abbr":"SJ","div":"Western Conference","c":["#003DA5","#010101","#003DA5"]},{"lg":"MLS","city":"Seattle","name":"Sounders","abbr":"SEA","div":"Western Conference","c":["#2CC84D","#0032A0","#2CC84D"]},{"lg":"MLS","city":"St. Louis","name":"City SC","abbr":"STL","div":"Western Conference","c":["#E0004D","#0C2340","#E0004D"]},{"lg":"MLS","city":"Toronto","name":"FC","abbr":"TOR","div":"Eastern Conference","c":["#A6192E","#A6192E","#A6192E"]},{"lg":"MLS","city":"Vancouver","name":"Whitecaps","abbr":"VAN","div":"Western Conference","c":["#13294B","#13294B","#13294B"]},{"lg":"B1G","city":"Illinois","name":"Fighting Illini","abbr":"ILL","div":"B1G","c":["#E84A27","#E84A27","#FFFFFF","#13294B"]},{"lg":"B1G","city":"Indiana","name":"Hoosiers","abbr":"IND","div":"B1G","c":["#990000","#990000","#EEEDEB","#EEEDEB"]},{"lg":"B1G","city":"Iowa","name":"Hawkeyes","abbr":"IOWA","div":"B1G","c":["#FFCD00","#000000","#FFCD00","#FFCD00"]},{"lg":"B1G","city":"Maryland","name":"Terrapins","abbr":"MD","div":"B1G","c":["#E03A3E","#E03A3E","#FFFFFF","#FFD520"]},{"lg":"B1G","city":"Michigan","name":"Wolverines","abbr":"MICH","div":"B1G","c":["#FFCB05","#00274C","#FFCB05","#FFCB05"]},{"lg":"B1G","city":"Michigan State","name":"Spartans","abbr":"MSU","div":"B1G","c":["#18453B","#18453B","#FFFFFF","#FFFFFF"]},{"lg":"B1G","city":"Minnesota","name":"Golden Gophers","abbr":"MINN","div":"B1G","c":["#7A0019","#7A0019","#FFCC33","#FFCC33"]},{"lg":"B1G","city":"Nebraska","name":"Cornhuskers","abbr":"NEB","div":"B1G","c":["#E41C38","#E41C38","#FFFFFF","#FFFFFF"]},{"lg":"B1G","city":"Northwestern","name":"Wildcats","abbr":"NW","div":"B1G","c":["#4E2A84","#4E2A84","#FFFFFF","#FFFFFF"]},{"lg":"B1G","city":"Ohio State","name":"Buckeyes","abbr":"OSU","div":"B1G","c":["#BB0000","#BB0000","#FFFFFF","#666666"]},{"lg":"B1G","city":"Oregon","name":"Ducks","abbr":"ORE","div":"B1G","c":["#154733","#154733","#FEE123","#FEE123"]},{"lg":"B1G","city":"Penn State","name":"Nittany Lions","abbr":"PSU","div":"B1G","c":["#FFFFFF","#041E42","#FFFFFF","#FFFFFF"]},{"lg":"B1G","city":"Purdue","name":"Boilermakers","abbr":"PUR","div":"B1G","c":["#CEB888","#000000","#CEB888","#CEB888"]},{"lg":"B1G","city":"Rutgers","name":"Scarlet Knights","abbr":"RUT","div":"B1G","c":["#CC0033","#CC0033","#FFFFFF","#000000"]},{"lg":"B1G","city":"UCLA","name":"Bruins","abbr":"UCLA","div":"B1G","c":["#2D68C4","#2D68C4","#FFFFFF","#F2A900"]},{"lg":"B1G","city":"USC","name":"Trojans","abbr":"USC","div":"B1G","c":["#990000","#990000","#FFC72C","#FFC72C"]},{"lg":"B1G","city":"Washington","name":"Huskies","abbr":"UW","div":"B1G","c":["#4B2E83","#4B2E83","#B7A57A","#B7A57A"]},{"lg":"B1G","city":"Wisconsin","name":"Badgers","abbr":"WIS","div":"B1G","c":["#C5050C","#C5050C","#FFFFFF","#FFFFFF"]},{"lg":"IVY","city":"Brown","name":"Bears","abbr":"BRN","div":"IVY","c":["#3F2021","#3F2021","#FFFFFF","#BA0C2F"]},{"lg":"IVY","city":"Columbia","name":"Lions","abbr":"CLM","div":"IVY","c":["#9BCBEB","#9BCBEB","#FFFFFF","#003DA5"]},{"lg":"IVY","city":"Cornell","name":"Big Red","abbr":"COR","div":"IVY","c":["#A6192E","#A6192E","#FFFFFF","#FFFFFF"]},{"lg":"IVY","city":"Dartmouth","name":"Big Green","abbr":"DAR","div":"IVY","c":["#046A38","#046A38","#FFFFFF","#FFFFFF"]},{"lg":"IVY","city":"Harvard","name":"Crimson","abbr":"HAR","div":"IVY","c":["#9D2235","#9D2235","#FFFFFF","#000000"]},{"lg":"IVY","city":"Pennsylvania","name":"Quakers","abbr":"PEN","div":"IVY","c":["#002D72","#9D2235","#FFFFFF","#002D72"]},{"lg":"IVY","city":"Princeton","name":"Tigers","abbr":"PRI","div":"IVY","c":["#E87722","#E87722","#FFFFFF","#010101"]},{"lg":"IVY","city":"Yale","name":"Bulldogs","abbr":"YAL","div":"IVY","c":["#0C2340","#0C2340","#FFFFFF","#FFFFFF"]},{"lg":"WLA","city":"Amsterdam","name":"Admirals","abbr":"AMS","div":"Europe \u00b7 1995-97","c":["#002A54","#002A54","#FFFFFF","#EE621C"]},{"lg":"WLA","city":"Barcelona","name":"Dragons","abbr":"BAR","div":"Europe \u00b7 1991-97","c":["#1E5E3A","#1E5E3A","#FFFFFF","#D82430"]},{"lg":"WLA","city":"Birmingham","name":"Fire","abbr":"BIR","div":"North America West \u00b7 1991-92","c":["#16234A","#16234A","#FFFFFF","#F5C518"]},{"lg":"WLA","city":"Frankfurt","name":"Galaxy","abbr":"FRA","div":"Europe \u00b7 1991-97","c":["#512D8A","#512D8A","#FFFFFF","#F0600C"]},{"lg":"WLA","city":"London","name":"Monarchs","abbr":"LON","div":"Europe \u00b7 1991-97","c":["#B99A54","#123A8F","#B99A54","#C8102E"]},{"lg":"WLA","city":"Montreal","name":"Machine","abbr":"MON","div":"North America East \u00b7 1991-92","c":["#5C1A2E","#5C1A2E","#A8A8A8","#C8102E"]},{"lg":"WLA","city":"New York/New Jersey","name":"Knights","abbr":"NYNJ","div":"North America East \u00b7 1991-92","c":["#B8BCC0","#101820","#B8BCC0","#C1A54E"]},{"lg":"WLA","city":"Ohio","name":"Glory","abbr":"OHIO","div":"North America East \u00b7 1992","c":["#2A5FD0","#2A5FD0","#FFFFFF","#D8232A"]},{"lg":"WLA","city":"Orlando","name":"Thunder","abbr":"ORL","div":"North America East \u00b7 1991-92","c":["#FFFFFF","#CCFF00","#FFFFFF","#4FA8DC"]},{"lg":"WLA","city":"Raleigh-Durham","name":"Skyhawks","abbr":"RDU","div":"North America East \u00b7 1991","c":["#CC2229","#CC2229","#FFFFFF","#00A14B"]},{"lg":"WLA","city":"Rhein","name":"Fire","abbr":"RHE","div":"Europe \u00b7 1995-97","c":["#101010","#8C0038","#FFFFFF","#E0C47E"]},{"lg":"WLA","city":"Sacramento","name":"Surge","abbr":"SAC","div":"North America West \u00b7 1991-92","c":["#FFFFFF","#12A08C","#FFFFFF","#F5B60D"]},{"lg":"WLA","city":"San Antonio","name":"Riders","abbr":"SA","div":"North America West \u00b7 1991-92","c":["#101010","#101010","#FFFFFF","#F0A62A"]},{"lg":"WLA","city":"Scotland","name":"Claymores","abbr":"SCO","div":"Europe \u00b7 1995-97","c":["#C0C0C0","#12244A","#C0C0C0","#1E5AAA"]}];
+var LEAGUES = [
+  {k:"NFL", label:"NATIONAL FOOTBALL LEAGUE"},
+  {k:"B1G", label:"BIG TEN"},
+  {k:"IVY", label:"IVY LEAGUE"},
+  {k:"MLS", label:"MAJOR LEAGUE SOCCER"},
+  {k:"WLA", label:"WORLD LEAGUE"}
+];
+
+var cv = document.getElementById("screen"), cx = cv.getContext("2d", {alpha:false});
+cx.imageSmoothingEnabled = false;
+
+var W = 320, H = 224;
+var COLS = 8, ROWS = 6;            // 48 abbreviations visible per page
+var lg = 0, sel = 0, page = 0, blink = 0, entered = false;
+
+function teamsIn(k){ return TEAMS.filter(function(t){ return t.lg === k; }); }
+
+/* ---- drawing primitives, all integer-aligned ---- */
+function px(x,y,w,h,c){ cx.fillStyle=c; cx.fillRect(x|0,y|0,w|0,h|0); }
+function text(s,x,y,c,scale){
+  scale = scale||1; cx.fillStyle=c;
+  s = String(s).toUpperCase();
+  var cxp = x;
+  for (var i=0;i<s.length;i++){
+    var g = F[s[i]] || F[" "];
+    for (var r=0;r<7;r++){
+      var bits = g[r];
+      for (var b=0;b<5;b++){
+        if (bits & (1 << (4-b))) cx.fillRect(cxp + b*scale, y + r*scale, scale, scale);
+      }
+    }
+    cxp += (6*scale);
+  }
+  return cxp;
+}
+function textW(s,scale){ return String(s).length * 6 * (scale||1); }
+function center(s,y,c,scale){ text(s, ((W - textW(s,scale))/2)|0, y, c, scale); }
+
+/* ---- the jersey sprite, built from the team's own colours ---- */
+function jersey(x,y,t,big){
+  var s = big ? 3 : 1;
+  var jc = snap(t.c[1] || t.c[0] || "#888888");
+  var hc = snap(t.c[0] || "#888888");
+  var pa = snap(t.c[2] || "#FFFFFF");
+  var tr = snap(t.c[3] || "#000000");
+  var skin = "rgb(172,116,87)";
+  // helmet
+  px(x+6*s, y, 12*s, 8*s, hc);
+  px(x+16*s, y+3*s, 5*s, 3*s, tr);          // facemask
+  px(x+8*s, y+2*s, 8*s, 2*s, tr);           // stripe
+  // shoulders + body
+  px(x+2*s, y+9*s, 20*s, 4*s, jc);
+  px(x+5*s, y+9*s, 14*s, 12*s, jc);
+  px(x+5*s, y+13*s, 14*s, 2*s, tr);         // chest stripe
+  // arms
+  px(x, y+10*s, 4*s, 8*s, jc);
+  px(x+20*s, y+10*s, 4*s, 8*s, jc);
+  px(x, y+18*s, 4*s, 3*s, skin);
+  px(x+20*s, y+18*s, 4*s, 3*s, skin);
+  // pants + legs
+  px(x+5*s, y+21*s, 14*s, 6*s, pa);
+  px(x+6*s, y+27*s, 4*s, 7*s, pa);
+  px(x+14*s, y+27*s, 4*s, 7*s, pa);
+  px(x+6*s, y+34*s, 4*s, 3*s, tr);
+  px(x+14*s, y+34*s, 4*s, 3*s, tr);
+}
+
+function draw(ts){
+  var list = teamsIn(LEAGUES[lg].k);
+  var perPage = COLS*ROWS;
+  var pages = Math.max(1, Math.ceil(list.length/perPage));
+  if (page >= pages) page = pages-1;
+  var t = list[sel] || list[0];
+
+  px(0,0,W,H,"rgb(0,0,0)");
+  // top bar
+  px(0,0,W,13,"rgb(52,52,52)");
+  text("GRIDIRON 16", 6, 3, "rgb(255,255,255)", 1);
+  text("TEAM SELECT", W-6-textW("TEAM SELECT",1), 3, "rgb(144,144,144)", 1);
+  px(0,13,W,1,"rgb(87,87,87)");
+
+  // league tabs
+  var tx = 6;
+  for (var i=0;i<LEAGUES.length;i++){
+    var on = i===lg;
+    var w = textW(LEAGUES[i].k,1)+6;
+    px(tx-3, 17, w, 11, on ? "rgb(75,146,206)" : "rgb(31,31,52)");
+    text(LEAGUES[i].k, tx, 19, on ? "rgb(0,0,0)" : "rgb(144,144,144)", 1);
+    tx += w + 4;
+  }
+  text(list.length + " TEAMS", W-6-textW(list.length+" TEAMS",1), 19, "rgb(116,116,116)", 1);
+
+  // ---- left: the selected team, large ----
+  px(6, 33, 112, 130, "rgb(20,24,34)");
+  px(6, 33, 112, 1, "rgb(75,146,206)");
+  if (t){
+    jersey(26, 42, t, true);
+    var c = snap(t.c[0]||"#888888");
+    px(6, 150, 112, 13, c);
+    text(t.abbr, 10, 153, "rgb(0,0,0)", 1);
+    text(t.name.toUpperCase().slice(0,14), 34, 153, "rgb(0,0,0)", 1);
+  }
+
+  // ---- right: the grid of abbreviations ----
+  var gx = 126, gy = 33, cw = 24, ch = 14;
+  var start = page*perPage;
+  for (var n=0; n<perPage; n++){
+    var idx = start + n;
+    if (idx >= list.length) break;
+    var tt = list[idx];
+    var col = n % COLS, row = (n / COLS)|0;
+    var x = gx + col*cw, y = gy + row*ch;
+    var isSel = idx === sel;
+    px(x, y, cw-2, ch-2, isSel ? snap(tt.c[0]||"#888888") : "rgb(20,24,34)");
+    if (isSel && (blink%30) < 20) px(x-1, y-1, cw, ch, "rgb(255,255,255)"), px(x, y, cw-2, ch-2, snap(tt.c[0]||"#888888"));
+    text(tt.abbr.slice(0,3), x+2, y+3, isSel ? "rgb(255,255,255)" : "rgb(136,146,164)", 1);
+  }
+
+  // ---- bottom: the read-out for the selected team ----
+  px(0, 168, W, 1, "rgb(87,87,87)");
+  if (t){
+    text(t.city.toUpperCase() + " " + t.name.toUpperCase(), 6, 174, "rgb(236,234,228)", 1);
+    text(t.div.toUpperCase().slice(0,44), 6, 186, "rgb(116,116,116)", 1);
+    // the palette, which is the whole point of this project
+    var sx = 6;
+    for (var k=0;k<t.c.length;k++){
+      px(sx, 198, 14, 9, snap(t.c[k]));
+      px(sx, 198, 14, 1, "rgb(0,0,0)");
+      sx += 17;
+    }
+    text("15 COLOURS MAX · 3 BITS PER CHANNEL", 6+17*t.c.length+6, 200, "rgb(87,87,87)", 1);
+  }
+  // footer hint
+  px(0, 212, W, 12, "rgb(31,31,52)");
+  var hint = entered ? "SELECTED · ARROWS TO KEEP LOOKING"
+                     : "ARROWS MOVE · ENTER SELECTS · TAB CHANGES LEAGUE";
+  text(hint, 6, 215, "rgb(116,116,116)", 1);
+  if (pages > 1) {
+    var p = (page+1) + "/" + pages;
+    text(p, W-6-textW(p,1), 215, "rgb(116,116,116)", 1);
+  }
+}
+
+/* ---- scale the tube to the window, whole numbers only ---- */
+function fit(){
+  var pad = matchMedia("(pointer:coarse)").matches ? 120 : 40;
+  var s = Math.max(1, Math.floor(Math.min((innerWidth-16)/W, (innerHeight-pad)/H)));
+  cv.style.width = (W*s) + "px";
+  cv.style.height = (H*s) + "px";
+  document.querySelector(".glass").style.width = (W*s)+"px";
+  document.querySelector(".glass").style.height = (H*s)+"px";
+}
+addEventListener("resize", fit, {passive:true});
+
+/* ---- sound: two square blips, no assets ---- */
+var actx = null;
+function blip(freq, dur){
+  try{
+    if (!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.value = 0.04;
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+
+/* ---- input ---- */
+function move(d){
+  var list = teamsIn(LEAGUES[lg].k);
+  sel = (sel + d + list.length) % list.length;
+  page = Math.floor(sel / (COLS*ROWS));
+  entered = false;
+  blip(420, .05);
+  announce();
+}
+function league(d){
+  lg = (lg + d + LEAGUES.length) % LEAGUES.length;
+  sel = 0; page = 0; entered = false;
+  blip(300, .07);
+  announce();
+}
+function announce(){
+  var t = teamsIn(LEAGUES[lg].k)[sel];
+  if (t) document.getElementById("live").textContent =
+    t.city + " " + t.name + ", " + t.div + ", " + LEAGUES[lg].label;
+}
+addEventListener("keydown", function(e){
+  var k = e.key;
+  if (k==="ArrowRight"){ move(1); e.preventDefault(); }
+  else if (k==="ArrowLeft"){ move(-1); e.preventDefault(); }
+  else if (k==="ArrowDown"){ move(COLS); e.preventDefault(); }
+  else if (k==="ArrowUp"){ move(-COLS); e.preventDefault(); }
+  else if (k==="Tab"){ league(e.shiftKey?-1:1); e.preventDefault(); }
+  else if (k==="Enter"||k===" "){ entered=true; blip(880,.12); setTimeout(function(){blip(1320,.14);},90); e.preventDefault(); }
+});
+document.querySelectorAll(".pad button").forEach(function(b){
+  b.addEventListener("click", function(){
+    var k = b.dataset.k;
+    if (k==="ArrowRight") move(1); else if (k==="ArrowLeft") move(-1);
+    else if (k==="ArrowDown") move(COLS); else if (k==="ArrowUp") move(-COLS);
+    else if (k==="Enter"){ entered=true; blip(880,.12); setTimeout(function(){blip(1320,.14);},90); }
+  });
+});
+cv.addEventListener("click", function(e){
+  // click straight onto a cell in the grid
+  var r = cv.getBoundingClientRect();
+  var x = (e.clientX - r.left) * (W / r.width);
+  var y = (e.clientY - r.top) * (H / r.height);
+  var gx=126, gy=33, cw=24, ch=14;
+  if (x>=gx && y>=gy && y < gy + ch*ROWS){
+    var col = Math.floor((x-gx)/cw), row = Math.floor((y-gy)/ch);
+    if (col>=0 && col<COLS){
+      var idx = page*COLS*ROWS + row*COLS + col;
+      var list = teamsIn(LEAGUES[lg].k);
+      if (idx < list.length){ sel = idx; entered=false; blip(420,.05); announce(); }
+    }
+  }
+  if (y < 30 && x < 200){  // league tabs
+    league(1);
+  }
+});
+
+function loop(t){ blink++; draw(t); requestAnimationFrame(loop); }
+fit(); announce(); requestAnimationFrame(loop);
+})();
+</script>

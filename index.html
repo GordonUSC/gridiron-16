@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Madden NFL 96-style Sega Genesis sprites for 102 teams across the NFL, Ivy League, Big Ten, MLS and the WLAF, with every kit colour crushed to the console's 512-colour gamut.">
-<meta property="og:title" content="GRIDIRON 16 — Genesis Team Select">
+<meta property="og:title" content="GRIDIRON 16, Genesis Team Select">
 <meta property="og:description" content="102 teams, two sports, 15 colours each. Every kit rendered inside the real limits of the Sega Genesis VDP.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2250%22 font-size=%2250%22>&#127944;</text></svg>">
 <style>*{margin:0;padding:0}img,canvas{max-width:100%}</style>
+<link rel="stylesheet" href="motion-2026.css">
+  <title>GRIDIRON 16, Genesis Team Select</title>
+  <link rel="stylesheet" href="fonts-selfhosted.css">
 </head>
-<body>
-<title>GRIDIRON 16 — Genesis Team Select</title>
+<body data-m26="field,tilt,magnetic,progress,remember,kinetic" data-m26-kinetic="h1" data-m26-key="gridiron" data-m26-field-color="75,146,219" data-m26-field-count="38" data-m26-tilt=".teamcard,.card" data-m26-magnetic="button,.btn">
 <style>
   :root{
     --ground:#0A0C11;
@@ -70,7 +72,7 @@
      builds a frame by compositing three things the hardware keeps genuinely
      separate: scroll Plane B behind, the sprite layer, and Plane A in front.
      This page composites the same three, in CSS, in a real perspective scene
-     with preserve-3d — so tilting the stage makes them slide against each
+     with preserve-3d, so tilting the stage makes them slide against each
      other the way parallax planes actually did. The illusion is the subject. */
   .scene{
     perspective:900px;
@@ -246,8 +248,8 @@
     color:var(--ground);background:var(--team);border-color:var(--team);font-weight:700}
 
   /* --------------------------------------------- 3D · reference plate */
-  /* Two states of the same fact — what the source says, and what the console
-     can name — are a front and a back, not two boxes side by side. A card that
+  /* Two states of the same fact, what the source says, and what the console
+     can name, are a front and a back, not two boxes side by side. A card that
      rotates on Y is the only layout where you cannot see both at once, which
      is the point: the crush is a translation, and you should have to turn the
      page to check it. */
@@ -338,6 +340,7 @@
     *{transition-duration:.01ms!important}
   }
 </style>
+<link rel="stylesheet" href="kit-2026.css">
 
 <div class="wrap">
 
@@ -369,21 +372,21 @@
 
       <div class="nav">
         <button id="prev" aria-label="Previous team">&#9664;</button>
-        <div class="counter"><b id="idx">01</b> / <span id="tot">102</span> &nbsp;·&nbsp; <span id="abbr">—</span></div>
+        <div class="counter"><b id="idx">01</b> / <span id="tot">102</span> &nbsp;·&nbsp; <span id="abbr">, </span></div>
         <button id="next" aria-label="Next team">&#9654;</button>
       </div>
       <div class="keyhint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> change team &nbsp;·&nbsp; <kbd>R</kbd> reroll roster</div>
     </div>
 
     <div>
-      <div class="league" id="league">—</div>
-      <h1 class="teamname"><span class="city" id="city">—</span><span id="nick">—</span></h1>
-      <div class="division" id="division">—</div>
+      <div class="league" id="league">, </div>
+      <h1 class="teamname"><span class="city" id="city">, </span><span id="nick">, </span></h1>
+      <div class="division" id="division">, </div>
 
       <div class="statrow">
         <div class="stat"><div class="k">Jersey No.</div><div class="v" id="num">00</div></div>
-        <div class="stat"><div class="k">Position</div><div class="v" id="pos">—</div></div>
-        <div class="stat"><div class="k">Unique tiles</div><div class="v" id="tiles">—</div></div>
+        <div class="stat"><div class="k">Position</div><div class="v" id="pos">, </div></div>
+        <div class="stat"><div class="k">Unique tiles</div><div class="v" id="tiles">, </div></div>
       </div>
 
       <h2 class="sec">Brand colour → Genesis colour</h2>
@@ -427,8 +430,8 @@
     Two sprites, both hand-authored on a 24×32 cell (3×4 tiles), a legal Genesis sprite size.
     4-frame run cycle; frames 3 and 4 are frames 1 and 2 flipped, because the VDP mirrors a
     sprite in hardware for free. Numbers are random inside the traditional range for the
-    drawn position — NFL ranges on the gridiron, the 2-3-4-5 / 6-8-10 grammar in the soccer
-    kit — and skin tone varies across five legal ramps, hair across six: on a 15-colour
+    drawn position, NFL ranges on the gridiron, the 2-3-4-5 / 6-8-10 grammar in the soccer
+    kit, and skin tone varies across five legal ramps, hair across six: on a 15-colour
     budget those are choices, not constraints.<br>
     Colour sources: <a href="https://teamcolorcodes.com/nfl-team-color-codes/">Team Color Codes</a>,
     <a href="https://www.trucolor.net/portfolio/ivy-league-official-colors-and-nicknames-1954-1955-through-present/">TruColor</a>
@@ -436,7 +439,7 @@
     2026 NFL uniform changes per <a href="https://sports.yahoo.com/articles/nfl-uniforms-2026-tracking-jersey-162244612.html">Yahoo Sports</a>
     and <a href="https://www.nfl.com/news/new-age-titans-unveil-new-look-logo-uniforms-and-helmets">NFL.com</a>.
     WLAF kits reconstructed from <a href="https://www.gridironhelmets.com/wlaf-1991-1992.html">Gridiron Helmets</a>
-    and <a href="https://www.sportslogos.net/teams/list_by_league/100/WLAF/WLAF/logos/">SportsLogos.net</a> — see the reference plate above.<br>
+    and <a href="https://www.sportslogos.net/teams/list_by_league/100/WLAF/WLAF/logos/">SportsLogos.net</a>, see the reference plate above.<br>
     Any team is linkable: <span class="hex on">#MLS-SEA</span>, <span class="hex on">#WLAF-ORL</span>, <span class="hex on">#NFL-PIT</span>.
   </footer>
 </div>
@@ -615,7 +618,7 @@ const KIT = {
 /* Two glyphs collapse onto one entry each, and both are deliberate. 'b' (shoe
    shadow) shares the black outline. 'r' shares the trim entry with 'R': a
    helmet stripe and a sock were flat colour on this hardware, and spending a
-   second entry to shade them would have cost the boot its own colour — which
+   second entry to shade them would have cost the boot its own colour, which
    matters far more, because two boots landing together with nothing but the
    outline under them read as one black slab instead of two feet. */
 const IDX = {'.':0,'X':1,'b':1,'H':2,'h':3,'j':4,'K':5,'N':6,'L':7,'P':8,'Q':9,'W':10,
@@ -640,7 +643,7 @@ const SKIN = [
 ];
 
 /* Under a helmet, hair costs nothing. Bare-headed it costs three palette
-   entries — the exact three the helmet was already spending, so the soccer
+   entries, the exact three the helmet was already spending, so the soccer
    sprite comes in on the same budget. Six ramps, all snapped to legal colours. */
 const HAIR = [
   ['#0F0F0F','#232323','#3A3A3A'],   /* black          */
@@ -697,7 +700,7 @@ function kitRamp(c, lo, hi){
 /* Build one VDP palette line from a team's kit. 15 colours + transparent.
    That count is a hard ceiling, not a stylistic target: a sprite palette line
    on this hardware is sixteen entries and entry 0 is spent on transparency.
-   The budget below is exact and it is full — 1 outline + 3 head + 3 shirt
+   The budget below is exact and it is full, 1 outline + 3 head + 3 shirt
    + 3 legs + 2 skin + 1 boot + 1 trim + 1 number = 15. Every entry had to
    win an argument against another entry to be here. */
 function buildPalette(t){
@@ -1165,5 +1168,6 @@ if(!reduce) setInterval(()=>{frame=(frame+1)%4;draw();},130);
 })();
 </script>
 
+<script src="motion-2026.js" defer></script>
 </body>
 </html>

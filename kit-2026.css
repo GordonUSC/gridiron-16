@@ -1,0 +1,82 @@
+/* ============================================================================
+   GRIDIRON 16 · kit-2026
+   Loaded after the page's own <style>. Re-founds the tokens the page already
+   uses rather than restyling it: same Genesis-era console palette, now in a
+   real color space, with a display face that exists on every machine.
+   ========================================================================= */
+
+/* TECHNIQUE 1 · a display face that actually ships.
+   The old stack led with "Haettenschweiler", which is a Windows-only face,
+   then "Arial Narrow Bold", which is not a real family name. On a Mac or a
+   phone this page was falling all the way back to Impact or plain sans, so
+   the 16-bit team-select voice only existed on some machines. Anton is a
+   heavy condensed grotesk in the same register, self-hosted, 37KB.
+   The @font-face itself lives in fonts-selfhosted.css, loaded just before this. */
+:root{
+  --display:'Anton',"Arial Narrow",Impact,sans-serif;
+
+  /* TECHNIQUE 2 · OKLCH, converted exactly from the original hex. The console
+     palette is the point of this site, so nothing shifts; it just becomes
+     something the accent can be derived from. */
+  --ground:   oklch(0.1546 0.0112 268.0);
+  --panel:    oklch(0.2098 0.0209 267.6);
+  --panel2:   oklch(0.2491 0.0300 267.4);
+  --line:     oklch(0.3167 0.0308 264.0);
+  --line-soft:oklch(0.2684 0.0281 263.9);
+  --ink:      oklch(0.9369 0.0083  91.5);
+  --muted:    oklch(0.6579 0.0292 262.3);
+  --dim:      oklch(0.5065 0.0338 266.1);
+  --team:     oklch(0.6469 0.1312 251.1);
+
+  /* TECHNIQUE 3 · relative color syntax. Every team on this site sets --team
+     to its own kit colour, and now the soft wash and the hover state derive
+     from whatever that is. 102 teams, one rule, instead of 102 pairs. */
+  --team-soft:  oklch(from var(--team) l c h / 0.16);
+  --team-bright:oklch(from var(--team) calc(l + 0.12) c h);
+  --team-deep:  oklch(from var(--team) calc(l - 0.24) calc(c * 0.7) h);
+
+  color-scheme: dark;
+}
+
+/* TECHNIQUE 4 · balance and pretty, so team names and blurbs never strand a
+   single word on its own line in a grid cell. */
+h1,h2,h3{ text-wrap:balance; }
+p{ text-wrap:pretty; }
+
+/* TECHNIQUE 5 · tabular figures. This is a stats board: every jersey number,
+   year and colour count should sit in a fixed column. */
+.num,.stat,.count,td,[data-num]{ font-variant-numeric:tabular-nums; }
+
+/* TECHNIQUE 6 · scroll-driven reveals via view(), guarded by @supports so a
+   browser without scroll timelines just shows the grid. */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .teamcard,.card,section{
+      animation:g16-rise linear both;
+      animation-timeline:view();
+      animation-range:entry 3% entry 34%;
+    }
+    @keyframes g16-rise{
+      from{ opacity:0; transform:translateY(10px); }
+      to  { opacity:1; transform:none; }
+    }
+  }
+}
+
+/* TECHNIQUE 7 · container queries: a team card answers to its own width, so
+   the grid stays right at any column count. */
+.teamcard,.card{ container-type:inline-size; }
+@container (max-width: 150px){
+  .teamcard .sub,.card .sub{ display:none; }
+}
+
+/* TECHNIQUE 8 · :has(). A card that actually carries a sprite gets the lift;
+   a placeholder stays flat, so the page never promises art it does not have. */
+.teamcard:has(img),.teamcard:has(canvas){ box-shadow:0 14px 34px -22px var(--team-deep); }
+
+/* TECHNIQUE 9 · a real focus ring, in the selected team's own colour. */
+:focus-visible{ outline:2.5px solid var(--team-bright); outline-offset:3px; }
+
+@media (prefers-reduced-motion: reduce){
+  .teamcard,.card,section{ animation:none; opacity:1; transform:none; }
+}

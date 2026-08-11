@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Madden NFL 96-style Sega Genesis sprites for all 58 NFL, Ivy League and Big Ten teams, with every brand colour crushed to the console's 512-colour gamut.">
+<meta name="description" content="Madden NFL 96-style Sega Genesis sprites for 102 teams across the NFL, Ivy League, Big Ten, MLS and the WLAF, with every kit colour crushed to the console's 512-colour gamut.">
 <meta property="og:title" content="GRIDIRON 16 — Genesis Team Select">
-<meta property="og:description" content="58 teams. 15 colours each. Every jersey rendered inside the real limits of the Sega Genesis VDP.">
+<meta property="og:description" content="102 teams, two sports, 15 colours each. Every kit rendered inside the real limits of the Sega Genesis VDP.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2250%22 font-size=%2250%22>&#127944;</text></svg>">
 <style>*{margin:0;padding:0}img,canvas{max-width:100%}</style>
 </head>
@@ -65,24 +65,74 @@
     gap:36px;align-items:start;
   }
 
+  /* ------------------------------------------------------- 3D · the stage */
+  /* The depth here is not decoration bolted onto a flat picture. A Mega Drive
+     builds a frame by compositing three things the hardware keeps genuinely
+     separate: scroll Plane B behind, the sprite layer, and Plane A in front.
+     This page composites the same three, in CSS, in a real perspective scene
+     with preserve-3d — so tilting the stage makes them slide against each
+     other the way parallax planes actually did. The illusion is the subject. */
+  .scene{
+    perspective:900px;
+    perspective-origin:50% 44%;
+  }
   .stage{
     position:relative;
     background:var(--panel);
     border:1px solid var(--line);
     padding:18px;
+    transform-style:preserve-3d;
+    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    transition:transform .5s cubic-bezier(.22,.61,.36,1);
+    will-change:transform;
   }
+  .planes{position:relative;transform-style:preserve-3d}
+  .pl{display:block}
   .stage canvas{
-    display:block;width:100%;height:auto;
+    width:100%;height:auto;
     image-rendering:pixelated;
     image-rendering:-moz-crisp-edges;
+  }
+  /* Plane B sits back and is scaled by exactly the amount the perspective
+     divide shrinks it, so at rest it lines up pixel-for-pixel with the sprite
+     plane and the separation only appears once you tilt. */
+  .pl-b{transform:translateZ(-26px) scale(1.0289)}
+  .pl-spr{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(12px)}
+  /* Plane A: the layer a game reserved for a scoreboard or a status bar. */
+  .pl-a{
+    position:absolute;inset:0;pointer-events:none;transform:translateZ(34px);
+    border:1px solid rgba(255,255,255,.05);
+    background:
+      linear-gradient(rgba(255,255,255,.05),rgba(255,255,255,0) 22%),
+      linear-gradient(0deg,rgba(0,0,0,.20),rgba(0,0,0,0) 30%);
+  }
+  /* Specular sweep on the CRT glass, driven by the same pointer signal that
+     drives the tilt: the highlight tracks the light source, so the screen
+     reads as curved glass rather than a rectangle that happens to rotate. */
+  .spec{
+    position:absolute;inset:0;pointer-events:none;transform:translateZ(56px);
+    background:radial-gradient(120% 90% at var(--mx,50%) var(--my,0%),
+      rgba(255,255,255,.17) 0%, rgba(255,255,255,.05) 34%, rgba(255,255,255,0) 62%);
+    mix-blend-mode:screen;
+    transition:background .18s linear;
   }
   /* No scanline overlay. At this magnification a 1px raster beats against the
      sprite's ~10px pixels and turns the art to mush. A vignette gives the
      screen its depth without touching a single pixel of the sprite. */
   .stage .glow{
-    position:absolute;inset:18px;pointer-events:none;
+    position:absolute;inset:18px;pointer-events:none;transform:translateZ(48px);
     box-shadow:inset 0 0 54px rgba(0,0,0,.5), inset 0 0 6px rgba(0,0,0,.4);
   }
+  .planekey{
+    display:flex;align-items:center;gap:14px;margin-top:11px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .planekey span{display:flex;align-items:center;gap:5px}
+  .planekey i{width:7px;height:7px;background:var(--dim);opacity:.5}
+  .planekey span:nth-child(2) i{opacity:.8}
+  .planekey span:nth-child(3) i{opacity:.28}
+  .planekey em{margin-left:auto;font-style:normal;color:var(--team);opacity:.75}
 
   .nav{display:flex;align-items:stretch;gap:10px;margin-top:14px}
   .nav button{
@@ -173,7 +223,7 @@
     repeating-linear-gradient(45deg,#2A3242 0 4px,#141822 4px 8px)}
 
   /* -------------------------------------------------------------- roster */
-  .roster{margin-top:52px;border-top:1px solid var(--line);padding-top:26px}
+  .roster{margin-top:52px;border-top:1px solid var(--line);padding-top:26px;perspective:1400px}
   .lg{margin-bottom:26px}
   .lg h3{
     font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
@@ -194,6 +244,84 @@
   .tchip:focus-visible{outline:2px solid var(--team);outline-offset:2px}
   .tchip[aria-current="true"]{
     color:var(--ground);background:var(--team);border-color:var(--team);font-weight:700}
+
+  /* --------------------------------------------- 3D · reference plate */
+  /* Two states of the same fact — what the source says, and what the console
+     can name — are a front and a back, not two boxes side by side. A card that
+     rotates on Y is the only layout where you cannot see both at once, which
+     is the point: the crush is a translation, and you should have to turn the
+     page to check it. */
+  .plate{margin-top:52px;border-top:1px solid var(--line);padding-top:26px}
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));
+    gap:12px;perspective:1400px;
+  }
+  .cardwrap{transform-style:preserve-3d}
+  .card{
+    position:relative;height:236px;
+    transform-style:preserve-3d;
+    transition:transform .62s cubic-bezier(.2,.7,.3,1);
+    cursor:pointer;border:0;padding:0;background:none;
+    width:100%;text-align:left;font:inherit;color:inherit;
+    display:block;
+  }
+  .card[aria-pressed="true"]{transform:rotateY(180deg)}
+  .card:focus-visible{outline:2px solid var(--team);outline-offset:3px}
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:var(--panel);border:1px solid var(--line-soft);
+    padding:13px 14px;display:flex;flex-direction:column;gap:7px;
+    overflow:hidden;
+  }
+  .face .cera{min-height:2.2em}
+  .face.back{transform:rotateY(180deg);background:var(--panel2);border-color:var(--line)}
+  .face .cabbr{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--team);
+  }
+  .face .cname{font-family:var(--display);font-size:23px;line-height:.98;text-transform:uppercase}
+  .face .cera{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--dim)}
+  .srcbadge{
+    display:inline-flex;align-items:center;gap:5px;align-self:flex-start;
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--line);padding:2px 6px;color:var(--muted);
+  }
+  .srcbadge.photo{color:#8FCB9B;border-color:rgba(143,203,155,.4)}
+  .srcbadge.logo{color:#C8A96E;border-color:rgba(200,169,110,.4)}
+  .crow{display:flex;gap:3px;margin-top:auto}
+  .crow i{flex:1;height:26px;border:1px solid rgba(255,255,255,.1)}
+  .clabel{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .chexrow{display:flex;gap:3px}
+  .chexrow span{
+    flex:1;font-family:var(--mono);font-size:8px;color:var(--dim);
+    text-align:center;font-variant-numeric:tabular-nums;overflow:hidden;
+  }
+  .flipnote{
+    font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);opacity:.7;
+  }
+  .face.back a{color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.08em}
+
+  /* Scroll-driven 3D entrance. Native scroll timelines run off the compositor,
+     so this costs no JavaScript and no scroll listener; where the browser has
+     not shipped them the cards are simply already in place, which is a fine
+     way to read a table of colours. */
+  @supports (animation-timeline: view()){
+    @media (prefers-reduced-motion:no-preference){
+      .cardwrap,.lg{
+        animation:rise linear both;
+        animation-timeline:view();
+        animation-range:entry 2% entry 58%;
+      }
+      @keyframes rise{
+        from{opacity:0;transform:translateZ(-190px) translateY(26px) rotateX(13deg)}
+        to  {opacity:1;transform:none}
+      }
+    }
+  }
 
   footer{
     margin-top:52px;padding-top:22px;border-top:1px solid var(--line);
@@ -223,14 +351,25 @@
   <div class="main">
 
     <div>
-      <div class="stage">
-        <canvas id="cv" width="40" height="40" aria-label="Animated Sega Genesis football player sprite in the selected team's uniform"></canvas>
-        <div class="glow"></div>
+      <div class="scene" id="scene">
+        <div class="stage" id="stage">
+          <div class="planes">
+            <canvas id="cvfield" class="pl pl-b" width="40" height="40" aria-hidden="true"></canvas>
+            <canvas id="cv" class="pl pl-spr" width="40" height="40" aria-label="Animated Sega Genesis football player sprite in the selected team's uniform"></canvas>
+            <div class="pl pl-a" aria-hidden="true"></div>
+            <div class="pl spec" id="spec" aria-hidden="true"></div>
+          </div>
+          <div class="glow"></div>
+        </div>
+      </div>
+      <div class="planekey" aria-hidden="true">
+        <span><i></i>Plane&nbsp;B</span><span><i></i>Sprite</span><span><i></i>Plane&nbsp;A</span>
+        <em>tilt&nbsp;the&nbsp;stage</em>
       </div>
 
       <div class="nav">
         <button id="prev" aria-label="Previous team">&#9664;</button>
-        <div class="counter"><b id="idx">01</b> / <span id="tot">58</span> &nbsp;·&nbsp; <span id="abbr">—</span></div>
+        <div class="counter"><b id="idx">01</b> / <span id="tot">102</span> &nbsp;·&nbsp; <span id="abbr">—</span></div>
         <button id="next" aria-label="Next team">&#9654;</button>
       </div>
       <div class="keyhint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> change team &nbsp;·&nbsp; <kbd>R</kbd> reroll roster</div>
@@ -266,16 +405,39 @@
 
   <div class="roster" id="roster"></div>
 
+  <section class="plate">
+    <h2 class="sec">Reference plate · where the WLAF colours came from</h2>
+    <p class="quantnote">Thirty-two NFL clubs publish their hex. A league that folded in 1997
+      publishes nothing, so the fourteen WLAF kits were <b>reconstructed rather than looked
+      up</b>. Helmet shells were read off <a href="https://www.gridironhelmets.com/wlaf-1991-1992.html">Gridiron
+      Helmets</a>' photography of the actual 1991&ndash;92 shells; accent colours were sampled
+      pixel-by-pixel out of the logo artwork on <a href="https://www.sportslogos.net/teams/list_by_league/100/WLAF/WLAF/logos/">SportsLogos.net</a>;
+      and both were cross-checked against the colour names in each club's Wikipedia infobox.
+      The badge on each card says which source carried the helmet, because that is the call
+      most likely to be wrong. <b>Turn a card over</b> to see what the console does to it.</p>
+    <div class="cards" id="cards"></div>
+    <p class="quantnote" style="margin-top:18px">Two corrections the photography forced, both of
+      which a colour list alone would have got wrong: the <b>Orlando Thunder</b> wore a
+      <b>white</b> helmet with a light-blue and gold bolt, not a lime one &mdash; the famous
+      fluorescent green was the jersey only; and the <b>Montreal Machine</b> shell was
+      <b>maroon</b> with a silver flash, not silver. A logo palette is not a kit.</p>
+  </section>
+
   <footer>
-    Sprite is hand-authored on a 24×32 cell (3×4 tiles), a legal Genesis sprite size.
+    Two sprites, both hand-authored on a 24×32 cell (3×4 tiles), a legal Genesis sprite size.
     4-frame run cycle; frames 3 and 4 are frames 1 and 2 flipped, because the VDP mirrors a
-    sprite in hardware for free. Jersey numbers are random inside the traditional range for
-    the drawn position, and skin tone varies across five legal ramps: on a 15-colour budget
-    both are choices, not constraints.<br>
+    sprite in hardware for free. Numbers are random inside the traditional range for the
+    drawn position — NFL ranges on the gridiron, the 2-3-4-5 / 6-8-10 grammar in the soccer
+    kit — and skin tone varies across five legal ramps, hair across six: on a 15-colour
+    budget those are choices, not constraints.<br>
     Colour sources: <a href="https://teamcolorcodes.com/nfl-team-color-codes/">Team Color Codes</a>,
-    <a href="https://www.trucolor.net/portfolio/ivy-league-official-colors-and-nicknames-1954-1955-through-present/">TruColor</a>.
-    2026 uniform changes per <a href="https://sports.yahoo.com/articles/nfl-uniforms-2026-tracking-jersey-162244612.html">Yahoo Sports</a>
+    <a href="https://www.trucolor.net/portfolio/ivy-league-official-colors-and-nicknames-1954-1955-through-present/">TruColor</a>
+    (Ivy and <a href="https://www.trucolor.net/portfolio/major-league-soccer-official-colors-1996-through-present/">MLS</a>).
+    2026 NFL uniform changes per <a href="https://sports.yahoo.com/articles/nfl-uniforms-2026-tracking-jersey-162244612.html">Yahoo Sports</a>
     and <a href="https://www.nfl.com/news/new-age-titans-unveil-new-look-logo-uniforms-and-helmets">NFL.com</a>.
+    WLAF kits reconstructed from <a href="https://www.gridironhelmets.com/wlaf-1991-1992.html">Gridiron Helmets</a>
+    and <a href="https://www.sportslogos.net/teams/list_by_league/100/WLAF/WLAF/logos/">SportsLogos.net</a> — see the reference plate above.<br>
+    Any team is linkable: <span class="hex on">#MLS-SEA</span>, <span class="hex on">#WLAF-ORL</span>, <span class="hex on">#NFL-PIT</span>.
   </footer>
 </div>
 
@@ -387,10 +549,77 @@ const LEG_B = [
   "............XBBBBX......",
   "............XXXXXX......"
 ];
-/* 'b' (shoe shadow) deliberately shares the black entry: the cleat only needs
-   two tones, and that frees a palette slot for the third helmet tone. */
+/* ------------------------------------------------------- the other code */
+/* A footballer and a footballer are not the same shape. The gridiron sprite is
+   20px across the shoulders because those are pads, and its head is big because
+   that is a helmet. Reusing it for MLS and recolouring would have been the easy
+   lie. This is a second silhouette on the same 24x32 cell: bare head, 16px
+   shoulders, short sleeves, bare forearms, shorts, and socks that stop at the
+   knee. Same tile budget, same palette line, different body. */
+const SOCCER_BODY = [
+  ".........XXXXXX.........",
+  "........XjjhhhhX........",
+  "........XjhhhhhX........",
+  "........XjhhhhhX........",
+  "........XjhhhhhX........",
+  "........XHhhhhhX........",
+  "........XHhhhhhX........",
+  ".........XHhhhX.........",
+  "..........XssX..........",
+  "..........XssX..........",
+  "....XLLNNNRRRRNNNNKX....",   /* collar takes the sock colour, as kits do */
+  "...XLLNNNNNNNNNNNNNKX...",
+  "...XLNNNNNNNNNNNNNNKX...",
+  "...XLNNNNNNNNNNNNNNKX...",
+  "..XsSXNNNNNNNNNNNNXSsX..",   /* sleeve ends; forearms are skin, not cloth */
+  "..XsSXNNNNNNNNNNNNXSsX..",
+  "..XsSXNNNNNNNNNNNNXSsX..",
+  "..XsSXNNNNNNNNNNNNXSsX..",
+  "..XSSXNNNNNNNNNNNNXSSX..",
+  "..XSSXNNNNNNNNNNNNXSSX..",
+  "...XXXNNNNNNNNNNNNXXX...",
+  ".....XNNNNNNNNNNNNX.....",
+  ".....XNNNNNNNNNNNNX....."
+];
+/* Stride: trailing leg still in shorts, lead leg through to the sock. */
+const SOC_LEG_A = [
+  "......XWQQQQQQQQPX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XsSSSXXWQQQX......",
+  "......XrRRRXXsSSSX......",
+  "......XBBBBXXrRRRX......",
+  "......XXXXXXXrRRRX......",
+  "............XBBBBX......",
+  "............XXXXXX......"
+];
+/* Both feet down, but never level: a stride has one foot planted a beat ahead
+   of the other, and drawing them at the same height turns the two boots into
+   one bar the width of the sprite. */
+const SOC_LEG_B = [
+  "......XWQQQQQQQQPX......",
+  "......XWQQQXXWQQQX......",
+  "......XWQQQXXWQQQX......",
+  "......XsSSSXXsSSSX......",
+  "......XrRRRXXrRRRX......",
+  "......XrRRRXXBBBBX......",
+  "......XBBBBXXXXXXX......",
+  "......XXXXXX............",
+  "........................"
+];
+const KIT = {
+  football:{body:BODY, a:LEG_A, b:LEG_B},
+  soccer  :{body:SOCCER_BODY, a:SOC_LEG_A, b:SOC_LEG_B}
+};
+
+/* Two glyphs collapse onto one entry each, and both are deliberate. 'b' (shoe
+   shadow) shares the black outline. 'r' shares the trim entry with 'R': a
+   helmet stripe and a sock were flat colour on this hardware, and spending a
+   second entry to shade them would have cost the boot its own colour — which
+   matters far more, because two boots landing together with nothing but the
+   outline under them read as one black slab instead of two feet. */
 const IDX = {'.':0,'X':1,'b':1,'H':2,'h':3,'j':4,'K':5,'N':6,'L':7,'P':8,'Q':9,'W':10,
-             's':11,'S':12,'r':13,'R':14,'B':15,'D':16};
+             's':11,'S':12,'B':13,'r':14,'R':14,'D':15};
 
 /* Squared 4x5 numerals. EA's 16-bit jersey numbers were blocky for a reason:
    a thin stroke at this size dissolves into the jersey on a composite signal. */
@@ -410,6 +639,18 @@ const SKIN = [
   ['#AC7457','#CE9074'], ['#CE9074','#FFAC90']
 ];
 
+/* Under a helmet, hair costs nothing. Bare-headed it costs three palette
+   entries — the exact three the helmet was already spending, so the soccer
+   sprite comes in on the same budget. Six ramps, all snapped to legal colours. */
+const HAIR = [
+  ['#0F0F0F','#232323','#3A3A3A'],   /* black          */
+  ['#1E1208','#3A2415','#573A22'],   /* dark brown     */
+  ['#3A2415','#6E4A2A','#8F6A3E'],   /* brown          */
+  ['#6E5220','#A98A44','#D0B46E'],   /* dark blond     */
+  ['#8F7434','#C9AC62','#EDD79A'],   /* blond          */
+  ['#5A2408','#9C4A16','#C97A38']    /* ginger         */
+];
+
 /* Football reads a number the way you read a name. Traditional NFL ranges. */
 const POSITIONS = [
   {p:'QB',  lo:1,  hi:19}, {p:'RB',  lo:20, hi:49}, {p:'WR',  lo:80, hi:89},
@@ -417,6 +658,20 @@ const POSITIONS = [
   {p:'OG',  lo:60, hi:69}, {p:'C',   lo:50, hi:59}, {p:'DE',  lo:90, hi:99},
   {p:'DT',  lo:90, hi:99}, {p:'LB',  lo:40, hi:59}, {p:'CB',  lo:20, hi:39},
   {p:'S',   lo:20, hi:39}, {p:'K',   lo:1,  hi:9}
+];
+
+/* Soccer reads a number the same way, but the grammar is older and tighter:
+   the back four are 2-3-4-5, the 6 sits, the 8 runs, the 10 is the playmaker
+   and the 9 scores. Squad numbers above 11 came later, so they are here too.
+   No goalkeeper: the laws require the keeper to clash with both teams and both
+   sets of officials, so a keeper in the team kit is the one player this page
+   could not honestly draw. */
+const SOCCER_POSITIONS = [
+  {p:'RB',  lo:2,  hi:2},  {p:'LB',  lo:3,  hi:3},  {p:'CB',  lo:4,  hi:5},
+  {p:'CB',  lo:24, hi:32}, {p:'DM',  lo:6,  hi:6},  {p:'CM',  lo:8,  hi:8},
+  {p:'CM',  lo:14, hi:18}, {p:'AM',  lo:10, hi:10}, {p:'RW',  lo:7,  hi:7},
+  {p:'LW',  lo:11, hi:11}, {p:'ST',  lo:9,  hi:9},  {p:'ST',  lo:19, hi:23},
+  {p:'RB',  lo:33, hi:44}, {p:'LW',  lo:70, hi:79}
 ];
 
 /* Three distinct legal tones for one kit colour.
@@ -439,25 +694,38 @@ function kitRamp(c, lo, hi){
   return [dark,mid,light];
 }
 
-/* Build one VDP palette line from a team's kit. 15 colours + transparent. */
+/* Build one VDP palette line from a team's kit. 15 colours + transparent.
+   That count is a hard ceiling, not a stylistic target: a sprite palette line
+   on this hardware is sixteen entries and entry 0 is spent on transparency.
+   The budget below is exact and it is full — 1 outline + 3 head + 3 shirt
+   + 3 legs + 2 skin + 1 boot + 1 trim + 1 number = 15. Every entry had to
+   win an argument against another entry to be here. */
 function buildPalette(t){
   const p = [];
-  const H=kitRamp(t.helmet,.58,1.42), J=kitRamp(t.jersey,.58,1.42), P=kitRamp(t.pants,.74,1.24);
+  const soccer = t.sport==='soccer';
+  /* Helmet slot doubles as hair. Under a helmet you never see hair, and
+     bare-headed you never see a helmet, so the same three entries serve both
+     sports and neither pays for the other. */
+  const H = soccer ? HAIR[t.hair].map(snapHex) : kitRamp(t.helmet,.58,1.42);
+  const J = kitRamp(t.jersey,.58,1.42), P = kitRamp(t.pants,.74,1.24);
   p[0]='transparent';
   p[1]='#000000';
   p[2]=H[0]; p[3]=H[1]; p[4]=H[2];
   p[5]=J[0]; p[6]=J[1]; p[7]=J[2];
   p[8]=P[0]; p[9]=P[1]; p[10]=P[2];
   p[11]=SKIN[t.skin][0]; p[12]=SKIN[t.skin][1];
-  p[13]=shade(t.trim,.6);   p[14]=snapHex(t.trim)==='#000000'?'#343434':snapHex(t.trim);
-  p[15]='#575757';
-  /* Number colour, in the order a real kit designer works: the pants colour
-     first (Steelers gold on black, Michigan maize on navy), then the trim,
-     and only then a plain white or black fallback. Picking pure max-contrast
-     is what a computer does; this is what a uniform does. */
+  p[13]='#343434';          /* boot: dark, but never the outline's black */
+  p[14]=snapHex(t.trim)==='#000000'?'#343434':snapHex(t.trim);
+  /* Number colour, in the order a real kit designer works: the pants or shorts
+     colour first (Steelers gold on black, Michigan maize on navy), then the
+     trim, and only then a plain white or black fallback. Picking pure
+     max-contrast is what a computer does; this is what a uniform does.
+     Candidates are the kit's own mid tones, not the light tones the ramp
+     derived from them: the light tone of a black short is grey, and no club
+     has ever put grey numbers on a shirt to mean black. */
   const j=p[6];
-  const cands=[p[10],p[14],'#FFFFFF','#000000'];
-  p[16]=cands.find(c=>dist(c,j)>240)
+  const cands=[p[9],p[14],'#FFFFFF','#000000'];
+  p[15]=cands.find(c=>dist(c,j)>240)
       || cands.reduce((a,b)=>dist(b,j)>dist(a,j)?b:a);
   return p;
 }
@@ -475,9 +743,14 @@ function stampNumber(rows,num){
 }
 
 /* ================================================================ teams */
-const NFL=(n,c,k,d,h,j,pa,tr)=>({lg:'NFL',league:'National Football League',city:n,nick:c,abbr:k,div:d,helmet:h,jersey:j,pants:pa,trim:tr});
-const IVY=(n,c,k,h,j,pa,tr)=>({lg:'IVY',league:'The Ivy League',city:n,nick:c,abbr:k,div:'Ivy League · FCS',helmet:h,jersey:j,pants:pa,trim:tr});
-const B1G=(n,c,k,h,j,pa,tr)=>({lg:'B1G',league:'Big Ten Conference',city:n,nick:c,abbr:k,div:'Big Ten · FBS',helmet:h,jersey:j,pants:pa,trim:tr});
+const NFL=(n,c,k,d,h,j,pa,tr)=>({sport:'football',lg:'NFL',league:'National Football League',city:n,nick:c,abbr:k,div:d,helmet:h,jersey:j,pants:pa,trim:tr});
+const IVY=(n,c,k,h,j,pa,tr)=>({sport:'football',lg:'IVY',league:'The Ivy League',city:n,nick:c,abbr:k,div:'Ivy League · FCS',helmet:h,jersey:j,pants:pa,trim:tr});
+const B1G=(n,c,k,h,j,pa,tr)=>({sport:'football',lg:'B1G',league:'Big Ten Conference',city:n,nick:c,abbr:k,div:'Big Ten · FBS',helmet:h,jersey:j,pants:pa,trim:tr});
+/* WLAF carries an era instead of a division: half these clubs never met. */
+const WLA=(n,c,k,d,h,j,pa,tr,src)=>({sport:'football',lg:'WLAF',league:'World League of American Football',city:n,nick:c,abbr:k,div:d,helmet:h,jersey:j,pants:pa,trim:tr,src:src});
+/* Soccer has no helmet and no pants. Shirt / shorts / socks map onto the same
+   three kit ramps; the head slot goes to hair. */
+const MLS=(n,c,k,d,sh,st,so)=>({sport:'soccer',lg:'MLS',league:'Major League Soccer',city:n,nick:c,abbr:k,div:d,helmet:null,jersey:sh,pants:st,trim:so});
 
 const TEAMS=[
  /* ---- NFL, 2026 uniforms ---- */
@@ -540,7 +813,61 @@ const TEAMS=[
  B1G('UCLA','Bruins','UCLA','#2D68C4','#2D68C4','#FFFFFF','#F2A900'),
  B1G('USC','Trojans','USC','#990000','#990000','#FFC72C','#FFC72C'),
  B1G('Washington','Huskies','UW','#4B2E83','#4B2E83','#B7A57A','#B7A57A'),
- B1G('Wisconsin','Badgers','WIS','#C5050C','#C5050C','#FFFFFF','#FFFFFF')
+ B1G('Wisconsin','Badgers','WIS','#C5050C','#C5050C','#FFFFFF','#FFFFFF'),
+ /* ---- Major League Soccer, all 30 clubs of the 2026 season ----
+    Shirt / shorts / socks of the club's home kit. Hex is the club's own
+    published brand colour (TruColor), not a colour picked off a photograph. */
+ MLS('Atlanta','United','ATL','Eastern Conference','#9D2235','#010101','#9D2235'),
+ MLS('Austin','FC','ATX','Western Conference','#00B140','#010101','#00B140'),
+ MLS('Charlotte','FC','CLT','Eastern Conference','#0085CA','#010101','#0085CA'),
+ MLS('Chicago','Fire','CHI','Eastern Conference','#141B4D','#141B4D','#141B4D'),
+ MLS('FC','Cincinnati','CIN','Eastern Conference','#003087','#003087','#003087'),
+ MLS('Colorado','Rapids','COL','Western Conference','#862633','#862633','#862633'),
+ MLS('Columbus','Crew','CLB','Eastern Conference','#FEDD00','#010101','#FEDD00'),
+ MLS('D.C.','United','DC','Eastern Conference','#010101','#010101','#010101'),
+ MLS('FC','Dallas','DAL','Western Conference','#BF0D3E','#FFFFFF','#BF0D3E'),
+ MLS('Houston','Dynamo','HOU','Western Conference','#FF6900','#101820','#FF6900'),
+ MLS('Sporting','Kansas City','SKC','Western Conference','#A7BCD6','#0C2340','#A7BCD6'),
+ MLS('Los Angeles','Football Club','LAFC','Western Conference','#101820','#101820','#101820'),
+ MLS('Los Angeles','Galaxy','LAG','Western Conference','#FFFFFF','#13294B','#FFFFFF'),
+ MLS('Inter','Miami','MIA','Eastern Conference','#F5B6CD','#010101','#F5B6CD'),
+ MLS('Minnesota','United','MIN','Western Conference','#8DC8E8','#010101','#8DC8E8'),
+ MLS('CF','Montréal','MTL','Eastern Conference','#003DA5','#010101','#003DA5'),
+ MLS('Nashville','SC','NSH','Eastern Conference','#EDE939','#201547','#EDE939'),
+ MLS('New England','Revolution','NE','Eastern Conference','#0C2340','#0C2340','#0C2340'),
+ MLS('New York City','FC','NYC','Eastern Conference','#9FD2FF','#000229','#9FD2FF'),
+ MLS('New York','Red Bulls','RBNY','Eastern Conference','#FFFFFF','#FFFFFF','#C8102E'),
+ MLS('Orlando','City','ORL','Eastern Conference','#5F249F','#5F249F','#5F249F'),
+ MLS('Philadelphia','Union','PHI','Eastern Conference','#051C2C','#051C2C','#DFD1A7'),
+ MLS('Portland','Timbers','POR','Western Conference','#2C5234','#2C5234','#2C5234'),
+ MLS('Real','Salt Lake','RSL','Western Conference','#9D2235','#001E62','#9D2235'),
+ MLS('San Diego','FC','SD','Western Conference','#687C7B','#051C2C','#687C7B'),
+ MLS('San Jose','Earthquakes','SJ','Western Conference','#003DA5','#010101','#003DA5'),
+ MLS('Seattle','Sounders','SEA','Western Conference','#2CC84D','#0032A0','#2CC84D'),
+ MLS('St. Louis','City SC','STL','Western Conference','#E0004D','#0C2340','#E0004D'),
+ MLS('Toronto','FC','TOR','Eastern Conference','#A6192E','#A6192E','#A6192E'),
+ MLS('Vancouver','Whitecaps','VAN','Western Conference','#13294B','#13294B','#13294B'),
+ /* ---- World League of American Football, all 14 franchises 1991-1997 ----
+    No colour authority publishes hex for a league that folded in 1997, so
+    these were reconstructed: helmet shells read off Gridiron Helmets'
+    photography of the actual 1991-92 shells, accent hex sampled out of the
+    logo artwork on SportsLogos.net, and the named palette cross-checked
+    against each club's Wikipedia infobox. `src` records which of those
+    carried the helmet, because that is the call most likely to be wrong. */
+ WLA('Amsterdam','Admirals','AMS','Europe · 1995-97','#002A54','#002A54','#FFFFFF','#EE621C','logo'),
+ WLA('Barcelona','Dragons','BAR','Europe · 1991-97','#1E5E3A','#1E5E3A','#FFFFFF','#D82430','photo'),
+ WLA('Birmingham','Fire','BIR','North America West · 1991-92','#16234A','#16234A','#FFFFFF','#F5C518','photo'),
+ WLA('Frankfurt','Galaxy','FRA','Europe · 1991-97','#512D8A','#512D8A','#FFFFFF','#F0600C','photo'),
+ WLA('London','Monarchs','LON','Europe · 1991-97','#B99A54','#123A8F','#B99A54','#C8102E','photo'),
+ WLA('Montreal','Machine','MON','North America East · 1991-92','#5C1A2E','#5C1A2E','#A8A8A8','#C8102E','photo'),
+ WLA('New York/New Jersey','Knights','NYNJ','North America East · 1991-92','#B8BCC0','#101820','#B8BCC0','#C1A54E','photo'),
+ WLA('Ohio','Glory','OHIO','North America East · 1992','#2A5FD0','#2A5FD0','#FFFFFF','#D8232A','photo'),
+ WLA('Orlando','Thunder','ORL','North America East · 1991-92','#FFFFFF','#CCFF00','#FFFFFF','#4FA8DC','photo'),
+ WLA('Raleigh-Durham','Skyhawks','RDU','North America East · 1991','#CC2229','#CC2229','#FFFFFF','#00A14B','photo'),
+ WLA('Rhein','Fire','RHE','Europe · 1995-97','#101010','#8C0038','#FFFFFF','#E0C47E','logo'),
+ WLA('Sacramento','Surge','SAC','North America West · 1991-92','#FFFFFF','#12A08C','#FFFFFF','#F5B60D','photo'),
+ WLA('San Antonio','Riders','SA','North America West · 1991-92','#101010','#101010','#FFFFFF','#F0A62A','photo'),
+ WLA('Scotland','Claymores','SCO','Europe · 1995-97','#C0C0C0','#12244A','#C0C0C0','#1E5AAA','logo')
 ];
 
 /* stable pseudo-random roll, seeded off the team name so a reload is not a reshuffle */
@@ -555,25 +882,46 @@ function roll(){
   TEAMS.forEach(t=>{
     const key=t.city+t.nick;
     const a=seedHash(key,salt), b=seedHash(key,'p'+salt), c=seedHash(key,'s'+salt);
-    const pos=POSITIONS[b%POSITIONS.length];
+    const table=t.sport==='soccer'?SOCCER_POSITIONS:POSITIONS;
+    const pos=table[b%table.length];
     t.pos=pos.p;
     t.num=pos.lo + (a % (pos.hi-pos.lo+1));   /* random, but legal for the position */
     t.skin=c % SKIN.length;
+    t.hair=seedHash(key,'h'+salt) % HAIR.length;
   });
 }
 roll();
 
 /* ============================================================== render */
+/* The field and the player are two canvases, not one. That is not a rendering
+   convenience: the VDP composites a scroll plane behind a sprite plane, and
+   keeping them apart is what lets the stage separate them in real depth
+   further down. Plane B is the grass. The sprite layer is the player. */
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const fcv=document.getElementById('cvfield'), fctx=fcv.getContext('2d');
 const CW=cv.width, CH=cv.height;
 const OX=8, OY=3;                  /* sprite origin inside the canvas */
 
 let cur=0, frame=0;
 
-function fieldPixel(x,y){
+function fieldPixel(x,y,soccer){
   /* Two mow bands and a yard line. The checker is sparse on purpose: a dense
      dither reads as static, and on a composite CRT it would have blended into
      a green the 61-colour budget cannot name. */
+  if(soccer){
+    /* A pitch is cut in vertical stripes for the camera; a gridiron is banded
+       across for the yard lines. Same two greens, rotated ninety degrees, and
+       a touchline instead of a yard grid. */
+    const band = Math.floor(x/7)%2===0;
+    const mid  = band?'#007434':'#005734';
+    const lite = band?'#349057':'#007434';
+    const dark = band?'#005734':'#003434';
+    if(x===5 || x===34) return '#FFFFFF';
+    const n=(x*5+y*11)%7;
+    if((x+y)%2===0 && n<2) return lite;
+    if(n===6) return dark;
+    return mid;
+  }
   const band = Math.floor(y/14)%2===0;
   const dark = band?'#005734':'#003434';
   const mid  = band?'#007434':'#005734';
@@ -586,15 +934,21 @@ function fieldPixel(x,y){
   return mid;
 }
 
+function drawField(){
+  const soccer = TEAMS[cur].sport==='soccer';
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){
+    fctx.fillStyle=fieldPixel(x,y,soccer);fctx.fillRect(x,y,1,1);
+  }
+}
+
 function draw(){
-  const t=TEAMS[cur], pal=buildPalette(t);
-  const rows=stampNumber(BODY,t.num);
-  const legsrc = (frame===0||frame===2)?LEG_A:LEG_B;
+  const t=TEAMS[cur], pal=buildPalette(t), kit=KIT[t.sport];
+  const rows=stampNumber(kit.body,t.num);
+  const legsrc = (frame===0||frame===2)?kit.a:kit.b;
   const legs = (frame>=2)? legsrc.map(r=>r.split('').reverse().join('')) : legsrc;
   const bob = (frame===1||frame===3)?1:0;
 
   ctx.clearRect(0,0,CW,CH);
-  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){ctx.fillStyle=fieldPixel(x,y);ctx.fillRect(x,y,1,1);}
 
   /* contact shadow, a separate dithered sprite in the real thing */
   ctx.fillStyle='rgba(0,0,0,.32)';
@@ -620,11 +974,11 @@ const $=id=>document.getElementById(id);
 
 function uniqueTiles(){
   /* count distinct 8x8 tiles across the 4 frames of the current team */
-  const t=TEAMS[cur];
-  const rows=stampNumber(BODY,t.num);
+  const t=TEAMS[cur], kit=KIT[t.sport];
+  const rows=stampNumber(kit.body,t.num);
   const seen=new Set();
   for(let f=0;f<4;f++){
-    const legsrc=(f===0||f===2)?LEG_A:LEG_B;
+    const legsrc=(f===0||f===2)?kit.a:kit.b;
     const legs=(f>=2)?legsrc.map(r=>r.split('').reverse().join('')):legsrc;
     const bob=(f===1||f===3)?1:0;
     const cell=Array.from({length:33},()=>new Array(24).fill('.'));
@@ -655,8 +1009,12 @@ function paintPanel(){
   $('abbr').textContent=t.abbr;
   $('tiles').textContent=uniqueTiles();
   $('railspec').textContent=`VDP H40 · 24×32 CELL · 4BPP · ${t.abbr} ON PAL LINE 0`;
+  cv.setAttribute('aria-label',
+    `Animated Sega Genesis ${t.sport==='soccer'?'soccer':'football'} player sprite in the ${t.city} ${t.nick} kit`);
 
-  const parts=[['Helmet',t.helmet],['Jersey',t.jersey],['Pants',t.pants],['Trim',t.trim]];
+  const parts = t.sport==='soccer'
+    ? [['Shirt',t.jersey],['Shorts',t.pants],['Socks',t.trim]]
+    : [['Helmet',t.helmet],['Jersey',t.jersey],['Pants',t.pants],['Trim',t.trim]];
   $('swatches').innerHTML = parts.map(([n,h])=>{
     const m=genesisMatch(h), g=m.hex, d=dist(h.toUpperCase(),g);
     const tag = m.lifted ? '<span class="lift">lifted</span>' : (d===0?'exact':'Δ '+d);
@@ -680,7 +1038,9 @@ function paintPanel(){
 }
 
 /* -------------------------------------------------------------- roster */
-const GROUPS=[['NFL','National Football League · 32'],['IVY','The Ivy League · 8'],['B1G','Big Ten Conference · 18']];
+const GROUPS=[['NFL','National Football League · 32'],['IVY','The Ivy League · 8'],
+              ['B1G','Big Ten Conference · 18'],['MLS','Major League Soccer · 30'],
+              ['WLAF','World League of American Football · 14']];
 $('roster').innerHTML = GROUPS.map(([code,label])=>{
   const chips=TEAMS.map((t,i)=>t.lg!==code?'':
     `<button class="tchip" data-i="${i}"><span style="background:${snapHex(t.jersey)}"></span>${t.abbr}</button>`
@@ -689,10 +1049,30 @@ $('roster').innerHTML = GROUPS.map(([code,label])=>{
 }).join('');
 $('tot').textContent=TEAMS.length;
 
-document.querySelectorAll('.tchip').forEach(el=>
-  el.addEventListener('click',()=>{cur=+el.dataset.i;paintPanel();draw();}));
+function render(){
+  paintPanel();drawField();draw();
+  /* replaceState, not the hash property: this keeps the URL shareable without
+     stacking 102 entries into the back button or re-firing hashchange. */
+  try{history.replaceState(null,'','#'+slug(TEAMS[cur]));}catch(e){}
+}
 
-function go(d){cur=(cur+d+TEAMS.length)%TEAMS.length;paintPanel();draw();}
+/* One hundred and two teams is past the point where "scroll and hunt" is a
+   reasonable way to send someone a particular sprite. #MLS-SEA gets you one. */
+function slug(t){return `${t.lg}-${t.abbr}`.toUpperCase();}
+function fromHash(){
+  const h=decodeURIComponent(location.hash.replace(/^#/,'')).toUpperCase();
+  if(!h) return -1;
+  return TEAMS.findIndex(t=>slug(t)===h);
+}
+addEventListener('hashchange',()=>{
+  const i=fromHash();
+  if(i>=0 && i!==cur){cur=i;render();}
+});
+
+document.querySelectorAll('.tchip').forEach(el=>
+  el.addEventListener('click',()=>{cur=+el.dataset.i;render();}));
+
+function go(d){cur=(cur+d+TEAMS.length)%TEAMS.length;render();}
 $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
 
@@ -700,12 +1080,86 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
   else if(e.key==='ArrowRight'){e.preventDefault();go(1);}
   else if(e.key==='r'||e.key==='R'){
-    salt++;roll();paintPanel();draw();
+    salt++;roll();render();
   }
 });
 
+/* ----------------------------------------------------- reference plate */
+const SRC={
+  photo:['photo','helmet photography','https://www.gridironhelmets.com/wlaf-1991-1992.html','Gridiron Helmets'],
+  logo :['logo','logo art sampled','https://www.sportslogos.net/teams/list_by_league/100/WLAF/WLAF/logos/','SportsLogos.net']
+};
+$('cards').innerHTML = TEAMS.map((t,i)=>{
+  if(t.lg!=='WLAF') return '';
+  const [cls,label,href,site]=SRC[t.src];
+  const raw=[t.helmet,t.jersey,t.pants,t.trim];
+  const hit=raw.map(h=>genesisMatch(h));
+  const worst=Math.max(...raw.map((h,k)=>dist(h.toUpperCase(),hit[k].hex)));
+  return `<div class="cardwrap">
+    <button class="card" aria-pressed="false" data-i="${i}"
+            aria-label="${t.city} ${t.nick} colour sources. Activate to see the Genesis palette.">
+      <div class="face front">
+        <div class="cabbr">${t.abbr}</div>
+        <div class="cname">${t.nick}</div>
+        <div class="cera">${t.city} · ${t.div}</div>
+        <span class="srcbadge ${cls}">${label}</span>
+        <div class="clabel">As documented</div>
+        <div class="crow">${raw.map(h=>`<i style="background:${h}"></i>`).join('')}</div>
+        <div class="chexrow">${['Helmet','Jersey','Pants','Trim'].map(n=>`<span>${n}</span>`).join('')}</div>
+        <div class="chexrow">${raw.map(h=>`<span>${h.replace('#','')}</span>`).join('')}</div>
+      </div>
+      <div class="face back">
+        <div class="cabbr">${t.abbr}</div>
+        <div class="clabel">On the VDP · 512-colour gamut</div>
+        <div class="crow">${hit.map(m=>`<i style="background:${m.hex}"></i>`).join('')}</div>
+        <div class="chexrow">${hit.map(m=>`<span>${m.hex.replace('#','')}</span>`).join('')}</div>
+        <div class="clabel">Largest shift &nbsp;<b style="color:var(--ink)">&Delta;&nbsp;${worst}</b>
+          ${hit.some(m=>m.lifted)?' · lifted off black':''}</div>
+        <div class="flipnote" style="margin-top:auto">Source · ${site}</div>
+        <div class="flipnote">${new URL(href).hostname}</div>
+      </div>
+    </button>
+  </div>`;
+}).join('');
+
+document.querySelectorAll('.card').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const on = el.getAttribute('aria-pressed')==='true';
+    el.setAttribute('aria-pressed', on?'false':'true');
+    if(!on){ cur=+el.dataset.i; render(); }   /* turning a card also selects it */
+  });
+});
+
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-paintPanel();draw();
+
+/* --------------------------------------------------------- 3D · pointer */
+/* One pointer signal drives three things: the perspective tilt of the plane
+   stack, where the specular highlight sits on the glass, and how far the
+   parallax planes separate. Coupling them is what stops it reading as a
+   div that rotates. */
+const scene=$('scene'), stage=$('stage'), spec=$('spec');
+const MAXT=7;                                   /* degrees; past ~8 the pixels smear */
+function tilt(e){
+  if(reduce) return;
+  const r=scene.getBoundingClientRect();
+  const nx=(e.clientX-r.left)/r.width, ny=(e.clientY-r.top)/r.height;
+  stage.style.setProperty('--ry',((nx-.5)*2*MAXT).toFixed(2)+'deg');
+  stage.style.setProperty('--rx',((.5-ny)*2*MAXT*.72).toFixed(2)+'deg');
+  spec.style.setProperty('--mx',(nx*100).toFixed(1)+'%');
+  spec.style.setProperty('--my',(ny*100).toFixed(1)+'%');
+}
+function untilt(){
+  stage.style.setProperty('--ry','0deg');
+  stage.style.setProperty('--rx','0deg');
+  spec.style.setProperty('--mx','50%');
+  spec.style.setProperty('--my','0%');
+}
+scene.addEventListener('pointermove',tilt);
+scene.addEventListener('pointerleave',untilt);
+
+const start=fromHash();
+if(start>=0) cur=start;
+render();
 if(!reduce) setInterval(()=>{frame=(frame+1)%4;draw();},130);
 
 })();

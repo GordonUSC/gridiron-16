@@ -408,6 +408,25 @@
 
   <div class="roster" id="roster"></div>
 
+
+  <section class="plate" id="photoreal">
+    <h2 class="sec">Photoreal · the same kits, as fabric</h2>
+    <p style="max-width:62ch;opacity:.8;margin:0 0 18px">The sprites above are what a 1995 cartridge could name. These are the same colours as tackle-twill and mesh, generated as studio photographs. Logos are left off on purpose. They are generated images, so treat the details (stripe counts, numeral shapes) as illustration, not a spec.</p>
+    <div class="pr-grid">
+      <figure class="pr"><img src="img/PIT.jpg" alt="Photorealistic Pittsburgh Steelers style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Pittsburgh Steelers</b><br>Black mesh, gold yoke stripes. The sprite renders this black as dark grey; the photograph shows why.</figcaption></figure>
+      <figure class="pr"><img src="img/GB.jpg" alt="Photorealistic Green Bay Packers style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Green Bay Packers</b><br>Forest green, gold sleeve stripes. Same green the Genesis matcher lifted off flat grey.</figcaption></figure>
+      <figure class="pr"><img src="img/MICH.jpg" alt="Photorealistic Michigan Wolverines style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Michigan Wolverines</b><br>Navy body, maize numerals and stripes.</figcaption></figure>
+      <figure class="pr"><img src="img/HAR.jpg" alt="Photorealistic Harvard Crimson style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Harvard Crimson</b><br>Crimson mesh with gold trim.</figcaption></figure>
+      <figure class="pr"><img src="img/TEN.jpg" alt="Photorealistic Tennessee Titans style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Tennessee Titans</b><br>Light blue, white numerals, red and white sleeve stripes.</figcaption></figure>
+      <figure class="pr"><img src="img/ORL.jpg" alt="Photorealistic Orlando Thunder (WLAF, 1991) style football jersey, back view" loading="lazy" width="640" height="640"><figcaption><b>Orlando Thunder (WLAF, 1991)</b><br>Reconstruction of the fluorescent-green-shoulder kit. Known flaw: the generator mirrored one of the 2s.</figcaption></figure>
+    </div>
+  </section>
+  <style>
+    .pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+    .pr{margin:0;background:#0d0f1a;border:1px solid #23263a;border-radius:6px;overflow:hidden}
+    .pr img{display:block;width:100%;height:auto}
+    .pr figcaption{padding:10px 12px 14px;font-size:12px;line-height:1.45;opacity:.85}
+  </style>
   <section class="plate">
     <h2 class="sec">Reference plate · where the WLAF colours came from</h2>
     <p class="quantnote">Thirty-two NFL clubs publish their hex. A league that folded in 1997
@@ -515,7 +534,7 @@ const BODY = [
   ".......XHhhRRhhHX.......",
   ".......XHhhrrhhHX.......",
   ".......XXHhrrhHXX.......",
-  "........XXHHHHXX........",
+  "........XXKKKKXX........",
   "....XLLNNNNNNNNNNNKX....",
   "..XLLNNNNNNNNNNNNNNNKX..",
   "..XLLNNNNNNNNNNNNNNNKX..",
@@ -523,32 +542,32 @@ const BODY = [
   "..XLNNNNNNNNNNNNNNNNKX..",
   "..XLNNNNNNNNNNNNNNNNKX..",
   "..XKNNNNNNNNNNNNNNNNKX..",
+  ".XrrXNNNNNNNNNNNNNNXrrX.",
   ".XNNXNNNNNNNNNNNNNNXNNX.",
-  ".XNNXNNNNNNNNNNNNNNXNNX.",
-  ".XSSXNNNNNNNNNNNNNNXSSX.",
+  ".XRRXNNNNNNNNNNNNNNXRRX.",
   ".XSSXNNNNNNNNNNNNNNXSSX.",
   "...XXNNNNNNNNNNNNNNXX...",
   ".....XNNNNNNNNNNNNX....."
 ];
 const LEG_A = [
   "......XWQQQQQQQQPX......",
-  "......XWQQQXXWQQQX......",
-  "......XWQQQXXWQQQX......",
-  "......XWQQQXXWQQQX......",
-  "......XBBBBXXWQQQX......",
-  "......XXXXXXXWQQQX......",
-  "............XWQQQX......",
+  "......XrQQQXXWQQrX......",
+  "......XrQQQXXWQQrX......",
+  "......XrQQQXXWQQrX......",
+  "......XBBBBXXRRRRX......",
+  "......XXXXXXXBBBBX......",
+  "............XBBBBX......",
   "............XBBBBX......",
   "............XXXXXX......"
 ];
 const LEG_B = [
   "......XWQQQQQQQQPX......",
-  "......XWQQQXXWQQQX......",
-  "......XWQQQXXWQQQX......",
-  "......XWQQQXXWQQQX......",
-  "......XWQQQXXWQQQX......",
-  "......XBBBBXXWQQQX......",
-  "......XXXXXXXWQQQX......",
+  "......XrQQQXXWQQrX......",
+  "......XrQQQXXWQQrX......",
+  "......XrQQQXXWQQrX......",
+  "......XRRRRXXRRRRX......",
+  "......XBBBBXXBBBBX......",
+  "......XXXXXXXBBBBX......",
   "............XBBBBX......",
   "............XXXXXX......"
 ];

@@ -103,7 +103,11 @@ Python that generated the earlier passes and the verification sheets:
 
 ## Known limits
 
-The sprites are flat cel-shaded. Madden '96 was **pre-rendered** — 3D models baked down to 2D frames. This is a '93 silhouette wearing a '96 colour pipeline. No helmet decals, no crests, and back view only.
+The sprites are flat cel-shaded. Madden '96 was **pre-rendered** — 3D models baked down to 2D frames. This is a '93 silhouette wearing a '96 colour pipeline. No helmet decals, no crests, and back view only. The football sprite now carries the small '96 details (sleeve stripes, taped wrists, pants stripes, sock bands, neck roll), but it is still not pre-rendered 3D.
+
+## Photoreal
+
+`img/` holds six generated studio-photo jerseys (Higgsfield, gpt_image_2_5; full-size originals in `tools/photoreal-originals/`). They are illustrations, not specs. The Orlando Thunder render mirrors one numeral.
 
 Every kit here is the **home** kit, drawn as a single palette line. Real clubs carry three or four; the WLAF's away sets in particular are not represented.
 

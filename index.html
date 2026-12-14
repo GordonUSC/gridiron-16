@@ -351,6 +351,58 @@
     <span id="railspec">VDP H40 · 24×32 CELL · 4BPP · PAL LINE 0</span>
   </div>
 
+  <nav class="g16-mode" aria-label="View">
+    <button id="soloMode" aria-pressed="true">Team select</button>
+    <button id="pairMode" aria-pressed="false">Matchup lab</button>
+    <button id="laMatch">USC vs UCLA ↗</button>
+  </nav>
+  <div id="matchLab" hidden>
+    <div class="g16-top">
+      <div><span class="g16-tiny">02 / Art direction</span><h2>Can you read the play?</h2></div>
+      <div class="g16-btns" aria-label="Try a matchup">
+        <button data-pair="B1G-USC~B1G-UCLA">Crosstown</button>
+        <button data-pair="B1G-USC~IVY-HAR">Two reds</button>
+        <button data-pair="MLS-LAFC~MLS-LAG">LA derby</button>
+        <button data-pair="MLS-DC~MLS-LAFC">Kit twins</button>
+      </div>
+    </div>
+    <div class="g16-grid">
+      <div>
+        <div class="g16-picks">
+          <label>Team A<select id="pickA"></select></label>
+          <button id="swapTeams" aria-label="Swap teams">⇄</button>
+          <label>Team B<select id="pickB"></select></label>
+        </div>
+        <div class="g16-field" id="pairField">
+          <div class="g16-side"><strong id="codeA"></strong><canvas id="kitA" width="40" height="40"></canvas><span id="kitNameA"></span></div>
+          <span class="g16-vs" aria-hidden="true">VS</span>
+          <div class="g16-side"><strong id="codeB"></strong><canvas id="kitB" width="40" height="40"></canvas><span id="kitNameB"></span></div>
+        </div>
+        <div class="g16-btns g16-cues"><button id="monoView" aria-pressed="false">Grayscale</button><button id="farView" aria-pressed="false">Pull back</button><button id="altView" aria-pressed="false">Try a white B shirt</button></div>
+      </div>
+      <div class="g16-review">
+        <div class="g16-tiny">Design check · shirt against shirt</div>
+        <div class="g16-inkpair"><div id="colorA"></div><div id="colorB"></div></div>
+        <div class="g16-values"><span id="valueA"></span><span id="valueB"></span></div>
+        <div id="pairRead" role="status"></div>
+        <p class="g16-note">The ratio compares the brightness of the two rendered shirt midtones. Also check the pants, trim and silhouette. A white shirt is a design experiment.</p>
+        <button id="readStart" class="g16-go">Play five reads →</button>
+        <button id="copyMatch">Copy matchup link</button>
+        <input id="fallbackMatch" aria-label="Matchup link" readonly hidden>
+        <span class="g16-note" id="copyResult" role="status"></span>
+      </div>
+    </div>
+    <dialog id="reads" aria-labelledby="readQuestion">
+      <div class="g16-gamehead"><span class="g16-tiny" id="readProgress"></span><button id="stopReads">Close</button></div>
+      <h2 id="readQuestion">Whose kit?</h2>
+      <p class="g16-note" id="readHint">Look for the shirt, pants and trim. Both sides wear the same number in this test.</p>
+      <div id="testField"><canvas id="readKit" width="40" height="40" aria-label="Mystery player"></canvas></div>
+      <div class="g16-btns" id="readAnswers"><button id="answerA"></button><button id="answerB"></button></div>
+      <p id="readResult" role="status"></p>
+      <button id="nextRead" class="g16-go" hidden>Next read →</button>
+    </dialog>
+  </div>
+
   <div class="main">
 
     <div>
@@ -389,7 +441,7 @@
         <div class="stat"><div class="k">Unique tiles</div><div class="v" id="tiles">, </div></div>
       </div>
 
-      <h2 class="sec">Brand colour → Genesis colour</h2>
+      <h2 class="sec">Brand color → Genesis color</h2>
       <p class="quantnote">The VDP stores colour as <b>3 bits per channel</b>, so the whole console can
         name only 512 colours, built from the measured hardware ramp
         <span class="hex on">0 · 52 · 87 · 116 · 144 · 172 · 206 · 255</span>.
@@ -401,7 +453,7 @@
 
       <div class="swatches" id="swatches"></div>
 
-      <h2 class="sec" style="margin-top:26px">Palette line 0 · 15 colours + transparent</h2>
+      <h2 class="sec" style="margin-top:26px">Palette line 0 · 15 colors + transparent</h2>
       <div class="ramp" id="ramp"></div>
     </div>
   </div>
@@ -716,7 +768,7 @@ function kitRamp(c, lo, hi){
   return [dark,mid,light];
 }
 
-/* Build one VDP palette line from a team's kit. 15 colours + transparent.
+/* Build one VDP palette line from a team's kit. 15 colors + transparent.
    That count is a hard ceiling, not a stylistic target: a sprite palette line
    on this hardware is sixteen entries and entry 0 is spent on transparency.
    The budget below is exact and it is full, 1 outline + 3 head + 3 shirt
@@ -963,8 +1015,9 @@ function drawField(){
   }
 }
 
-function draw(){
-  const t=TEAMS[cur], pal=buildPalette(t), kit=KIT[t.sport];
+function draw(){paintSprite(ctx,TEAMS[cur],frame);}
+function paintSprite(ctx,t,frame){
+  const pal=buildPalette(t), kit=KIT[t.sport];
   const rows=stampNumber(kit.body,t.num);
   const legsrc = (frame===0||frame===2)?kit.a:kit.b;
   const legs = (frame>=2)? legsrc.map(r=>r.split('').reverse().join('')) : legsrc;
@@ -1071,25 +1124,195 @@ $('roster').innerHTML = GROUPS.map(([code,label])=>{
 }).join('');
 $('tot').textContent=TEAMS.length;
 
-function render(){
-  paintPanel();drawField();draw();
-  /* replaceState, not the hash property: this keeps the URL shareable without
-     stacking 102 entries into the back button or re-firing hashchange. */
-  try{history.replaceState(null,'','#'+slug(TEAMS[cur]));}catch(e){}
+function slug(t){return (t.lg+'-'+t.abbr).toUpperCase();}
+/* One renderer for the gallery, the comparison, and the five-read test. */
+const match = { other: -1, mono:false, far:false, white:false };
+const findTeam = key => TEAMS.findIndex(t=>slug(t)===key);
+const teamLabel = t => t.city+' '+t.nick;
+const paired = () => match.other >= 0;
+const lab = $('matchLab');
+const switches = {mono:'monoView', far:'farView', white:'altView'};
+const picks = [$('pickA'), $('pickB')];
+const quiz = $('reads');
+let round = null;
+
+function decodeView(){
+  let parts;
+  try { parts=decodeURIComponent(location.hash.slice(1)).toUpperCase().split('~'); }
+  catch { parts=[]; }
+  const index=findTeam(parts[0]);
+  if(index<0 && location.hash) return false;
+  cur=Math.max(0,index);
+  const other=findTeam(parts[1]);
+  match.other = other!==cur ? other : -1;
+  const flags=paired() ? parts[2]||'' : '';
+  match.mono=flags.includes('G');
+  match.far=flags.includes('F');
+  match.white=flags.includes('W');
+  return true;
+}
+function viewHash(){
+  const flags=(match.mono?'G':'')+(match.far?'F':'')+(match.white?'W':'');
+  return '#'+slug(TEAMS[cur])+(paired()?'~'+slug(TEAMS[match.other])+(flags?'~'+flags:''):'');
+}
+function setView(a,b){
+  if(a<0 || b===a)return;
+  cur=a; Object.assign(match,{other:b,mono:false,far:false,white:false});render();
+}
+function pairTeams(){
+  const b=TEAMS[match.other];
+  return [TEAMS[cur],match.white ? {...b,jersey:'#FFFFFF'} : b];
+}
+function luminance(hex){
+  const [r,g,b]=hex2rgb(hex).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b;
+}
+function testPlayer(t){return {...t,num:10,skin:2,hair:1};}
+
+// Two catalog entries can have the same kit once jersey colors are snapped
+// and the test removes player identity. Only compare slots the sprite draws.
+function sameTestKit(teams){
+  if(teams[0].sport!==teams[1].sport)return false;
+  const kit=KIT[teams[0].sport];
+  const keys=new Set([...stampNumber(kit.body,10),...kit.a,...kit.b].join(''));
+  const palettes=teams.map(t=>buildPalette(testPlayer(t)));
+  const tone=hex=>{
+    if(!match.mono)return hex;
+    const [r,g,b]=hex2rgb(hex);return Math.round(.2126*r+.7152*g+.0722*b);
+  };
+  for(const key of keys){
+    const i=IDX[key];
+    if(i && tone(palettes[0][i])!==tone(palettes[1][i]))return false;
+  }
+  return true;
+}
+function resolveRead(){
+  const twins=sameTestKit(pairTeams());
+  let fix='';
+  if(twins){
+    match.white=!match.white;
+    const separates=!sameTestKit(pairTeams());
+    match.white=!match.white;
+    fix=separates?'shirt':'pair';
+  }
+  return fix;
 }
 
-/* One hundred and two teams is past the point where "scroll and hunt" is a
-   reasonable way to send someone a particular sprite. #MLS-SEA gets you one. */
-function slug(t){return `${t.lg}-${t.abbr}`.toUpperCase();}
-function fromHash(){
-  const h=decodeURIComponent(location.hash.replace(/^#/,'')).toUpperCase();
-  if(!h) return -1;
-  return TEAMS.findIndex(t=>slug(t)===h);
+function paintMatch(){
+  const teams=pairTeams();
+  const shirts=teams.map(t=>buildPalette(t)[6]);
+  teams.forEach((t,i)=>{
+    const side=i?'B':'A', canvas=$('kit'+side);
+    picks[i].value=String(i?match.other:cur);
+    $('code'+side).textContent=t.abbr;
+    $('kitName'+side).textContent=teamLabel(t);
+    canvas.setAttribute('aria-label',teamLabel(t)+(i && match.white?' in a trial white shirt':' in the catalog kit'));
+    paintSprite(canvas.getContext('2d'),t,0);
+    $('color'+side).style.background=shirts[i];
+    $('value'+side).textContent=side+' '+shirts[i];
+  });
+  for(const [k,id] of Object.entries(switches))$(id).setAttribute('aria-pressed',String(match[k]));
+  $('pairField').classList.toggle('g16-gray',match.mono);
+  $('pairField').classList.toggle('g16-far',match.far);
+  $('pairField').classList.toggle('pitch',teams.every(t=>t.sport==='soccer'));
+  const [la,lb]=shirts.map(luminance);
+  const ratio=(Math.max(la,lb)+.05)/(Math.min(la,lb)+.05);
+  const fix=resolveRead();
+  $('readStart').textContent=fix==='shirt'?(match.white?'Restore B’s shirt to play':'Give B a white shirt to play'):fix?'Choose a different opponent':'Play five reads →';
+  const note=fix?'The two kits look identical in the challenge once both players wear number 10 with the same hair and skin tone. Change a shirt or choose another team to make a fair test.':shirts[0]===shirts[1]?'These shirts map to the same console color. Which other detail tells the teams apart?':
+    ratio<1.5?'Close in brightness. Remove the color and look for a second clue, like pants or trim.':
+    ratio<3?'The shirts differ in brightness. Pull back and see if that helps you follow a player.':
+    'Strong light and dark separation. Pull back and see if you can still find your team.';
+  const score=document.createElement('b');score.textContent=ratio.toFixed(2)+' ∶ 1';
+  $('pairRead').replaceChildren(score,document.createTextNode(note));
+  $('fallbackMatch').hidden=true;$('copyResult').textContent='';
 }
-addEventListener('hashchange',()=>{
-  const i=fromHash();
-  if(i>=0 && i!==cur){cur=i;render();}
-});
+function render(){
+  if(quiz.open)quiz.close();
+  lab.hidden=!paired();document.querySelector('.main').hidden=paired();$('roster').hidden=paired();
+  $('soloMode').setAttribute('aria-pressed',String(!paired()));
+  $('pairMode').setAttribute('aria-pressed',String(paired()));
+  paintPanel();
+  if(paired())paintMatch();else{drawField();draw();}
+  try{history.replaceState(null,'',viewHash());}catch{}
+}
+for(const select of picks){
+  for(const [lg,label] of GROUPS){
+    const group=document.createElement('optgroup');group.label=label;
+    TEAMS.forEach((t,i)=>{if(t.lg===lg)group.append(new Option(teamLabel(t)+' · '+t.lg,i));});
+    select.append(group);
+  }
+}
+picks.forEach((picker,i)=>picker.addEventListener('change',()=>{
+  const index=Number(picker.value);
+  if(index===(i?cur:match.other)){setView(match.other,cur);return;}
+  setView(i?cur:index,i?index:match.other);
+}));
+$('soloMode').onclick=()=>setView(cur,-1);
+$('pairMode').onclick=()=>{
+  if(paired())return;
+  const a=TEAMS[cur];
+  const rival={'B1G-USC':'B1G-UCLA','B1G-UCLA':'B1G-USC','MLS-LAFC':'MLS-LAG','MLS-LAG':'MLS-LAFC'}[slug(a)];
+  setView(cur,rival?findTeam(rival):TEAMS.findIndex((t,i)=>t.lg===a.lg&&i!==cur));
+};
+$('laMatch').onclick=()=>setView(findTeam('B1G-USC'),findTeam('B1G-UCLA'));
+lab.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>setView(...b.dataset.pair.split('~').map(findTeam)));
+$('swapTeams').onclick=()=>{[cur,match.other]=[match.other,cur];render();};
+for(const [key,id] of Object.entries(switches))$(id).onclick=()=>{match[key]=!match[key];render();};
+$('copyMatch').onclick=async()=>{
+  const link=location.href.split('#')[0]+viewHash();
+  try{
+    if(!/^https?:/.test(link))throw new Error('local preview');
+    await navigator.clipboard.writeText(link);$('copyResult').textContent='Matchup link copied.';
+  }catch{
+    const field=$('fallbackMatch');field.value=link;field.hidden=false;field.select();
+    $('copyResult').textContent='Select and copy the link above.';
+  }
+};
+function challenge(){
+  const teams=pairTeams();
+  round.revealed=false;
+  const target=teams[round.order[round.index]];
+  $('readProgress').textContent='Read '+(round.index+1)+' / 5  ·  '+round.score+' correct';
+  $('readQuestion').textContent='Whose kit?';
+  $('testField').classList.toggle('g16-gray',match.mono);
+  $('testField').classList.toggle('g16-far',match.far);
+  paintSprite($('readKit').getContext('2d'),testPlayer(target),round.index%4);
+  $('readResult').textContent='';$('nextRead').hidden=true;
+  [$('answerA'),$('answerB')].forEach((btn,i)=>{
+    btn.disabled=false;delete btn.dataset.correct;btn.textContent=teamLabel(teams[i]);
+    btn.onclick=()=>{
+      if(round.revealed)return;
+      round.revealed=true;
+      const hit=teams[i]===target;
+      if(hit)round.score++;
+      const done=round.index===4;
+      $('answerA').disabled=$('answerB').disabled=true;
+      $(round.order[round.index]?'answerB':'answerA').dataset.correct='true';
+      $('readProgress').textContent='Read '+(round.index+1)+' / 5  ·  '+round.score+' correct';
+      $('readResult').textContent=(hit?'Yes! ':'That was ')+teamLabel(target)+'.';
+      if(done){
+        $('readQuestion').textContent=round.score+' of 5';
+        $('readResult').textContent+=' Try again after changing just one thing, like the shirt or viewing distance.';
+      }
+      $('nextRead').hidden=false;$('nextRead').textContent=done?'Back to the lab':'Next read →';$('nextRead').focus();
+    };
+  });
+  $('answerA').focus();
+}
+$('readStart').onclick=()=>{
+  const fix=resolveRead();
+  if(fix==='pair'){$('pickB').focus();return;}
+  if(fix==='shirt'){match.white=!match.white;render();}
+  const order=[0,1,0,1,Math.floor(Math.random()*2)];
+  for(let i=4;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  round={order,index:0,score:0};quiz.showModal();challenge();
+};
+$('nextRead').onclick=()=>{if(++round.index===5)quiz.close();else challenge();};
+$('stopReads').onclick=()=>quiz.close();
+quiz.addEventListener('close',()=>{round=null;if(paired())$('readStart').focus();});
+addEventListener('hashchange',()=>{if(decodeView())render();});
+
 
 document.querySelectorAll('.tchip').forEach(el=>
   el.addEventListener('click',()=>{cur=+el.dataset.i;render();}));
@@ -1099,6 +1322,7 @@ $('prev').addEventListener('click',()=>go(-1));
 $('next').addEventListener('click',()=>go(1));
 
 addEventListener('keydown',e=>{
+  if(paired()||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return;
   if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
   else if(e.key==='ArrowRight'){e.preventDefault();go(1);}
   else if(e.key==='r'||e.key==='R'){
@@ -1148,7 +1372,7 @@ document.querySelectorAll('.card').forEach(el=>{
   el.addEventListener('click',()=>{
     const on = el.getAttribute('aria-pressed')==='true';
     el.setAttribute('aria-pressed', on?'false':'true');
-    if(!on){ cur=+el.dataset.i; render(); }   /* turning a card also selects it */
+    if(!on){ setView(+el.dataset.i,-1); }   /* turning a card also selects it */
   });
 });
 
@@ -1179,10 +1403,9 @@ function untilt(){
 scene.addEventListener('pointermove',tilt);
 scene.addEventListener('pointerleave',untilt);
 
-const start=fromHash();
-if(start>=0) cur=start;
+decodeView();
 render();
-if(!reduce) setInterval(()=>{frame=(frame+1)%4;draw();},130);
+if(!reduce) setInterval(()=>{if(paired()||document.hidden)return;frame=(frame+1)%4;draw();},130);
 
 })();
 </script>

@@ -363,6 +363,7 @@
         <button data-pair="B1G-USC~B1G-UCLA">Crosstown</button>
         <button data-pair="B1G-USC~IVY-HAR">Two reds</button>
         <button data-pair="MLS-LAFC~MLS-LAG">LA derby</button>
+        <button data-pair="MLS-DC~MLS-LAFC">Kit twins</button>
       </div>
     </div>
     <div class="g16-grid">
@@ -1166,6 +1167,37 @@ function luminance(hex){
   const [r,g,b]=hex2rgb(hex).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
   return .2126*r+.7152*g+.0722*b;
 }
+function testPlayer(t){return {...t,num:10,skin:2,hair:1};}
+
+// Two catalog entries can have the same kit once jersey colors are snapped
+// and the test removes player identity. Only compare slots the sprite draws.
+function sameTestKit(teams){
+  if(teams[0].sport!==teams[1].sport)return false;
+  const kit=KIT[teams[0].sport];
+  const keys=new Set([...stampNumber(kit.body,10),...kit.a,...kit.b].join(''));
+  const palettes=teams.map(t=>buildPalette(testPlayer(t)));
+  const tone=hex=>{
+    if(!match.mono)return hex;
+    const [r,g,b]=hex2rgb(hex);return Math.round(.2126*r+.7152*g+.0722*b);
+  };
+  for(const key of keys){
+    const i=IDX[key];
+    if(i && tone(palettes[0][i])!==tone(palettes[1][i]))return false;
+  }
+  return true;
+}
+function resolveRead(){
+  const twins=sameTestKit(pairTeams());
+  let fix='';
+  if(twins){
+    match.white=!match.white;
+    const separates=!sameTestKit(pairTeams());
+    match.white=!match.white;
+    fix=separates?'shirt':'pair';
+  }
+  return fix;
+}
+
 function paintMatch(){
   const teams=pairTeams();
   const shirts=teams.map(t=>buildPalette(t)[6]);
@@ -1185,7 +1217,9 @@ function paintMatch(){
   $('pairField').classList.toggle('pitch',teams.every(t=>t.sport==='soccer'));
   const [la,lb]=shirts.map(luminance);
   const ratio=(Math.max(la,lb)+.05)/(Math.min(la,lb)+.05);
-  const note=shirts[0]===shirts[1]?'These shirts map to the same console color. Which other detail tells the teams apart?':
+  const fix=resolveRead();
+  $('readStart').textContent=fix==='shirt'?(match.white?'Restore B’s shirt to play':'Give B a white shirt to play'):fix?'Choose a different opponent':'Play five reads →';
+  const note=fix?'The two kits look identical in the challenge once both players wear number 10 with the same hair and skin tone. Change a shirt or choose another team to make a fair test.':shirts[0]===shirts[1]?'These shirts map to the same console color. Which other detail tells the teams apart?':
     ratio<1.5?'Close in brightness. Remove the color and look for a second clue, like pants or trim.':
     ratio<3?'The shirts differ in brightness. Pull back and see if that helps you follow a player.':
     'Strong light and dark separation. Pull back and see if you can still find your team.';
@@ -1243,7 +1277,7 @@ function challenge(){
   $('readQuestion').textContent='Whose kit?';
   $('testField').classList.toggle('g16-gray',match.mono);
   $('testField').classList.toggle('g16-far',match.far);
-  paintSprite($('readKit').getContext('2d'),{...target,num:10,skin:2,hair:1},round.index%4);
+  paintSprite($('readKit').getContext('2d'),testPlayer(target),round.index%4);
   $('readResult').textContent='';$('nextRead').hidden=true;
   [$('answerA'),$('answerB')].forEach((btn,i)=>{
     btn.disabled=false;delete btn.dataset.correct;btn.textContent=teamLabel(teams[i]);
@@ -1267,6 +1301,9 @@ function challenge(){
   $('answerA').focus();
 }
 $('readStart').onclick=()=>{
+  const fix=resolveRead();
+  if(fix==='pair'){$('pickB').focus();return;}
+  if(fix==='shirt'){match.white=!match.white;render();}
   const order=[0,1,0,1,Math.floor(Math.random()*2)];
   for(let i=4;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   round={order,index:0,score:0};quiz.showModal();challenge();

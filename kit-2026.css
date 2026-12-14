@@ -136,3 +136,16 @@ p{ text-wrap:pretty; }
 @media(max-width:830px){.g16-grid{grid-template-columns:minmax(0,1fr);gap:4px}.g16-review{padding:18px}}
 @media(max-width:540px){.g16-mode button,#matchLab button{padding-inline:10px;font-size:13px}.g16-mode{gap:5px}#laMatch{margin-left:0}.g16-side span{font-size:13px}.g16-picks{gap:4px}#matchLab select{padding-inline:6px}.g16-top .g16-btns{gap:5px}.g16-side{grid-template-rows:auto min(46vw,210px) minmax(42px,auto)}}
 
+
+/* Native select controls can impose their longest option's width in WebKit.
+   Keep the field label and the full team caption on screen at phone sizes. */
+.g16-picks label{min-width:0;overflow:hidden}
+.g16-picks label:focus-within{outline:2px solid #d1fe59;outline-offset:2px}
+#matchLab .g16-picks select{max-width:100%}
+#matchLab:not([hidden]) ~ .plate{display:none}
+@media(max-width:540px){
+  .g16-picks{grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px 9px}
+  .g16-picks label{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;grid-column:1;letter-spacing:0}
+  #matchLab .g16-picks select{margin:0}
+  #matchLab #swapTeams{grid-row:1/3;grid-column:2;transform:rotate(90deg);width:44px;height:44px}
+}

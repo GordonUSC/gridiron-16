@@ -112,3 +112,11 @@ The sprites are flat cel-shaded. Madden '96 was **pre-rendered** — 3D models b
 Every kit here is the **home** kit, drawn as a single palette line. Real clubs carry three or four; the WLAF's away sets in particular are not represented.
 
 The WLAF colours are a **reconstruction, not a specification** — see above. The three clubs that only ever played in the 1995–97 European league (Amsterdam, Rhein, Scottish) had no 1991–92 shell to photograph, so their helmets came from logo art and their badge says so. Where the sources disagreed, the photograph won.
+
+## Matchup lab
+
+Open **Matchup lab** beside Team select or use the USC vs UCLA shortcut. Choose two teams from the full catalog, then try grayscale, pull back, or test a hypothetical white shirt for team B. The ratio is the relative luminance contrast between the two displayed midtones, a design prompt rather than a pass/fail score. The five-read challenge normalizes number, skin and hair so those details cannot give away the answer. There is no clock.
+
+Single-team links such as `#B1G-USC` still work. Pairs use `#B1G-USC~IVY-HAR` with optional flags in the last segment, such as `~GFW` for grayscale, far view and white shirt. The lab reuses the catalog palette and sprite renderer. A test shirt never mutates the catalog.
+
+To review, load the two reds preset, toggle B's test shirt, and compare the displayed ratio before and after. Finish five reads and return to the same matchup. Reload the copied link, then return to Team select and verify the arrow keys. On a 390px viewport, check that the swatch pairs wrap without sideways scrolling.
